@@ -39,7 +39,10 @@ export function DnsDiversion({model, status, busy, save, describeError}: Props) 
   const exits = exitOptions(model);
   const inTun = !!status?.tun_mode && status.tun_mode !== "Off";
   const savedExit = exits.find(x => x.value === config.proxy_exit);
-  const failed = !!status?.last_apply && !("Reloaded" in status.last_apply);
+  // last_apply is global. Enabling DNS requires an exit and switching it off
+  // preserves that exit, so a never-configured profile cannot have a pending disable.
+  const hasDnsHistory = config.enabled || config.proxy_exit != null;
+  const failed = hasDnsHistory && !!status?.last_apply && !("Reloaded" in status.last_apply);
   const state = failed ? "已保存，未确认生效" : !config.enabled ? "已关闭" : inTun ? "TUN 中暂停" : !savedExit ||
     (config.proxy_exit && status?.health?.exits?.[config.proxy_exit]?.status !== undefined &&
       status.health.exits[config.proxy_exit]?.status !== "Ok") ? "出口不可用，不会改走直连"
