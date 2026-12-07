@@ -76,6 +76,18 @@ pub fn affected(model: &Model, id: &SubscriptionId, removed: Option<&[String]>) 
             );
         }
     }
+    let targets_removed = |a: &RuleAction| matches!(a, RuleAction::Target { target, .. }
+        if matches_member(target, id, removed));
+    for listener in &model.listeners {
+        if listener.routing.as_ref().is_some_and(|r| r.rules.iter().any(|rule| targets_removed(&rule.action))) {
+            labels.push(listener.name.clone());
+        }
+    }
+    for (index, rule) in model.shared_rules.iter().enumerate() {
+        if targets_removed(&rule.action) {
+            labels.push(format!("共享规则 #{}", index + 1));
+        }
+    }
     for rule in &model.process_routing.rules {
         if rule.node()
             .is_some_and(|n| matches_node(n, id, removed))
@@ -134,6 +146,14 @@ pub fn replace_references(
             _ => {}
         }
     }
+    // The replacement is explicit; keep each rule's matcher, enabled flag and unavailable policy.
+    let replace_action = |action: &mut RuleAction| {
+        if let RuleAction::Target { target, .. } = action { replace_member(target); }
+    };
+    for r in model.listeners.iter_mut().filter_map(|l| l.routing.as_mut()) {
+        for rule in &mut r.rules { replace_action(&mut rule.action); }
+    }
+    for rule in &mut model.shared_rules { replace_action(&mut rule.action); }
     for r in &mut model.process_routing.rules {
         if let Some(crate::model::RuleTarget::Node(n)) = &mut r.target {
             replace_node(n);
@@ -250,6 +270,35 @@ mod tests {
         assert_eq!(m.process_routing.rules[0].node().cloned(), Some(next.clone()));
         assert_eq!(m.node_groups[0].members, vec![next]);
     }
+    #[test]
+    fn rule_targets_participate_in_subscription_review_even_when_the_rule_is_paused() {
+        let id = SubscriptionId("s".into());
+        let node = |n| RuleAction::Target {
+            target: ExitMember::Node(reference(n)), unavailable: RuleUnavailable::Reject,
+        };
+        let whole = RuleAction::Target { target: ExitMember::Group { group: GroupRef::Subscription(id.clone()) },
+            unavailable: RuleUnavailable::Direct };
+        let mut model = Model::default();
+        model.listeners.push(Listener { name: "测试代理".into(), routing: Some(ListenerRouting {
+            rules: vec![PortRule { matcher: RuleMatch::Domain, value: "local.test".into(), action: node("old") }],
+            unmatched: RuleAction::Direct,
+        }), ..Default::default() });
+        model.shared_rules = vec![
+            SharedRule { enabled: false, matcher: RuleMatch::Domain, value: "old.test".into(), action: node("old") },
+            SharedRule { enabled: true, matcher: RuleMatch::Domain, value: "group.test".into(), action: whole.clone() },
+        ];
+        let removed = vec!["old".into()];
+        let before = affected(&model, &id, Some(&removed));
+        assert_eq!(before.len(), 2);
+        assert!(before.contains(&"共享规则 #1".into()) && before.contains(&"测试代理".into()));
+        replace_references(&mut model, &id, Some(&removed), &reference("next"));
+        assert_eq!(model.listeners[0].routing.as_ref().unwrap().rules[0].action, node("next"));
+        assert_eq!(model.shared_rules[0].action, node("next"));
+        assert!(!model.shared_rules[0].enabled);
+        assert_eq!(model.shared_rules[1].action, whole);
+        assert!(affected(&model, &id, None).contains(&"共享规则 #2".into()));
+    }
+
     #[test]
     fn bounded_history_keeps_success_time_on_download_or_apply_failure() {
         let mut s = Subscription::default();

@@ -251,6 +251,8 @@ fn rules(v: &Value, providers: Option<&Object>, extended: bool) -> Result<()> {
         let kind = tokens.next().unwrap_or("");
         let args: Vec<_> = tokens.collect();
         let ok = match kind {
+            "DOMAIN-KEYWORD" if extended => args.len() == 2 && args[0].len() <= 253
+                && args[0].bytes().any(|b| b.is_ascii_alphanumeric()) && args[0].bytes().all(|b| b.is_ascii_alphanumeric() || b".-".contains(&b)),
             "RULE-SET" if extended => args.len() == 2 && providers.is_some_and(|p| p.contains_key(args[0])),
             "GEOIP" if extended => args.len() == 2 && valid_provider_name(args[0]),
             "GEOSITE" if extended => args.len() == 2 && args[0].len() <= 128 && args[0].split('@').all(|s| {

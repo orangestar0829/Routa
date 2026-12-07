@@ -4,7 +4,7 @@ import { commands, type Model } from "../bindings";
 import { SharedRoutingPage } from "./SharedRouting";
 vi.mock("../bindings", () => ({ commands:{getModel:vi.fn(),getStatus:vi.fn(),saveSharedRouting:vi.fn()} }));
 function setup(initial: Partial<Model> = {}) {
-  let current={listeners:[], ...initial} as Model;
+  let current={listeners:[], subscriptions:[], manual_nodes:[], node_groups:[], ...initial} as Model;
   vi.mocked(commands.getModel).mockImplementation(async()=>current);
   vi.mocked(commands.saveSharedRouting).mockImplementation(async(rules,providers)=>{
     current={...current, shared_rules:rules, shared_rule_providers:providers};
