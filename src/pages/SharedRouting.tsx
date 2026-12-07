@@ -17,6 +17,10 @@ const newRule: SharedRule = { enabled: true, matcher: "DomainSuffix", value: "",
 const newProvider: SharedRuleProvider = { name: "", url: "", behavior: "Classical", format: "Yaml", interval: 86400 };
 const options = (o: Record<string,string>) => Object.entries(o).map(([value,label]) => ({value,label}));
 
+function sourceHost(url: string) {
+  try { return new URL(url).host; } catch { return "—"; }
+}
+
 export function SharedRoutingPage() {
   const model = useModel();
   const save = useSaveSharedRouting({errorFeedback:"local"});
@@ -24,6 +28,7 @@ export function SharedRoutingPage() {
   const [edit,setEdit] = useState<Edit|null>(null);
   const [tab,setTab] = useState<"rules"|"providers">("rules");
   const [error,setError] = useState("");
+  const [note,setNote] = useState("");
   const savingRef = useRef(false);
   const [confirming,setConfirming] = useState(false);
   const [attach,setAttach] = useState(true);
@@ -31,7 +36,7 @@ export function SharedRoutingPage() {
   const current = draft ?? { rules:model.data?.shared_rules ?? [], providers:model.data?.shared_rule_providers ?? [] };
   const {rules,providers} = current;
   const locked = !model.data || save.isPending || confirming;
-  const update = (d: Draft) => { setDraft(d);setError(""); };
+  const update = (d: Draft) => { setDraft(d);setError("");setNote(""); };
   const open = (e: Edit) => { setEdit(e); setError("");setAttach(true);setAttachAction("Proxy"); };
   const apply = async () => {
     if (!draft || locked || savingRef.current) return;
@@ -43,7 +48,7 @@ export function SharedRoutingPage() {
       if (!fresh.data || fresh.isError || !sameDraft(current, {rules:fresh.data.shared_rules??[],providers:fresh.data.shared_rule_providers??[]})) {
         setError("未能确认当前规则已保存，请重试读取配置。");return;
       }
-      setDraft(null);setError("");
+      setDraft(null);setError("");setNote("");
     } catch(e) { setError(isValidationError(e) ? validationText(e.errors) : errorMessage(e)); }
     finally { savingRef.current = false; setConfirming(false); }
   };
@@ -63,18 +68,27 @@ export function SharedRoutingPage() {
     }
     setEdit(null);
   };
+  const addMainlandPreset = () => {
+    const existing = (r: SharedRule) => rules.find(x=>x.matcher===r.matcher && x.value.toLowerCase()===r.value.toLowerCase());
+    const extra = MAINLAND_DIRECT.filter(r=>!existing(r));
+    if (extra.length) update({...current,rules:[...rules,...extra]});
+    if (MAINLAND_DIRECT.some(r=>{const old=existing(r);return old && (!old.enabled || old.action!=="Direct");}))
+      setNote("保留了已有的同类规则；如需直连，请检查这些规则的状态和去向。");
+    else if (!extra.length) setNote("中国大陆直连规则已存在。");
+  };
   const move=(i:number,d:number)=>{const next=[...rules];[next[i],next[i+d]]=[next[i+d],next[i]];update({...current,rules:next});};
   const referenced=(name:string)=>rules.some(r=>r.matcher==="RuleSet"&&r.value===name)||
     !!model.data?.listeners.some(l=>l.routing?.rules.some(r=>r.matcher==="RuleSet"&&r.value===name));
   return <PageFrame title="共享规则" subtitle="仅应用于主动继承的代理端口：端口规则 → 共享规则 → 未匹配去向。" extra={<Space>
-    <Button disabled={!draft || locked} onClick={()=>{setDraft(null);setError("");}}>还原更改</Button>
+    <Button disabled={!draft || locked} onClick={()=>{setDraft(null);setError("");setNote("");}}>还原更改</Button>
     <Button theme="solid" disabled={!draft || locked} loading={save.isPending} onClick={()=>void apply()}>保存并应用</Button>
   </Space>} toolbar={<Space><Button onClick={()=>setTab("rules")}>规则</Button><Button onClick={()=>setTab("providers")}>规则集</Button>
     <Typography.Text type="secondary">{model.data?.listeners.filter(l=>!l.managed && l.inherit_shared_rules).length ?? 0} 个代理继承{draft?" · 尚未保存":""}</Typography.Text></Space>}>
     {!edit && error && <InlineAlert type="danger" description={error}/>}
+    {!edit && note && <InlineAlert type="warning" description={note}/>}
     {model.isError && <Button onClick={()=>void model.refetch()}>重试读取共享规则</Button>}
     {tab==="rules" ? <Card title="按顺序匹配" headerExtraContent={<Space>
-      <Button disabled={locked} onClick={()=>{const extra=MAINLAND_DIRECT.filter(r=>!rules.some(x=>x.matcher===r.matcher&&x.value.toLowerCase()===r.value.toLowerCase())); if(extra.length)update({...current,rules:[...rules,...extra]});}}>中国大陆直连</Button>
+      <Button disabled={locked} onClick={addMainlandPreset}>中国大陆直连</Button>
       <Button disabled={locked} onClick={()=>open({kind:"rule",index:-1,item:newRule})}>新增规则</Button></Space>}>
       {!rules.length && <p>还没有共享规则</p>}
       {rules.map((r,i)=><div key={i} style={{padding:"8px 0"}}><Space wrap><b>{i+1}</b><span>{MATCH_LABELS[r.matcher]} · {r.value}</span>
@@ -85,7 +99,7 @@ export function SharedRoutingPage() {
         <Button disabled={locked} onClick={()=>update({...current,rules:rules.filter((_,j)=>j!==i)})}>删除</Button></Space></div>)}
     </Card> : <Card title="远程规则集" headerExtraContent={<Button disabled={locked} onClick={()=>open({kind:"provider",index:-1,item:newProvider})}>导入规则集</Button>}>
       {!providers.length && <p>还没有远程规则集</p>}
-      {providers.map((p,i)=><div key={p.name}><Space wrap><b>{p.name}</b><span>{p.url}</span><span>{PROVIDER_BEHAVIORS[p.behavior]} / {PROVIDER_FORMATS[p.format]} / {p.interval} 秒</span>
+      {providers.map((p,i)=><div key={p.name}><Space wrap><b>{p.name}</b><span>{sourceHost(p.url)}</span><span>{PROVIDER_BEHAVIORS[p.behavior]} / {PROVIDER_FORMATS[p.format]} / {p.interval} 秒</span>
         <Button disabled={locked} onClick={()=>open({kind:"provider",index:i,item:p})}>编辑</Button>
         <Button disabled={locked||referenced(p.name)} onClick={()=>update({...current,providers:providers.filter((_,j)=>j!==i)})}>删除</Button></Space></div>)}
     </Card>}

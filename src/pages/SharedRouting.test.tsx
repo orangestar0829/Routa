@@ -4,7 +4,7 @@ import { commands, type Model } from "../bindings";
 import { SharedRoutingPage } from "./SharedRouting";
 vi.mock("../bindings", () => ({ commands:{getModel:vi.fn(),getStatus:vi.fn(),saveSharedRouting:vi.fn()} }));
 function setup(initial: Partial<Model> = {}) {
-  let current={listeners:[], subscriptions:[], manual_nodes:[], node_groups:[], ...initial} as Model;
+  let current={listeners:[], ...initial} as Model;
   vi.mocked(commands.getModel).mockImplementation(async()=>current);
   vi.mocked(commands.saveSharedRouting).mockImplementation(async(rules,providers)=>{
     current={...current, shared_rules:rules, shared_rule_providers:providers};
@@ -25,12 +25,13 @@ it("applies ordered presets once, only after explicit save",async()=>{
 it("keeps existing custom settings when adding a preset and supports undo",async()=>{
   setup({shared_rules:[{enabled:false,matcher:"Geoip",value:"CN",action:"Reject"}]});
   await screen.findByText("阻断");click("中国大陆直连");expect(screen.getByText("GEOSITE · cn")).toBeInTheDocument();
+  expect(screen.getByText(/保留了已有的同类规则/)).toBeInTheDocument();
   click("还原更改");expect(screen.queryByText("GEOSITE · cn")).toBeNull();expect(screen.getByText("阻断")).toBeInTheDocument();
 });
 it("prevents deleting a provider referenced by a local port",async()=>{
   setup({listeners:[{routing:{rules:[{matcher:"RuleSet",value:"sites",action:"Proxy"}],unmatched:"Direct"}} as Model["listeners"][number]],
-    shared_rule_providers:[{name:"sites",url:"https://example.com/list",interval:3600,behavior:"Domain",format:"Yaml"}]});
-  click("规则集");await screen.findByText("sites");expect(screen.getByRole("button",{name:"删除"})).toBeDisabled();
+    shared_rule_providers:[{name:"sites",url:"https://example.com/list?token=secret",interval:3600,behavior:"Domain",format:"Yaml"}]});
+  click("规则集");await screen.findByText("sites");expect(screen.getByText("example.com")).toBeInTheDocument();expect(screen.queryByText(/token=secret/)).toBeNull();expect(screen.getByRole("button",{name:"删除"})).toBeDisabled();
 });
 
 
