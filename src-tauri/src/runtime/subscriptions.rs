@@ -129,7 +129,7 @@ impl Runtime {
             {
                 return Err(invalid("替代节点不可用，请重新选择"));
             }
-            review::replace_references(&mut m, &id, Some(&removed), &node);
+            review::replace_references(&mut m, &id, Some(&removed), &node)?;
         }
         normalize(&mut m);
         validate(&m)?;
@@ -178,7 +178,7 @@ impl Runtime {
                         what: "请从其他订阅或手动节点选择替代节点".into(),
                     }]);
                 }
-                review::replace_references(m, &id, None, &node);
+                review::replace_references(m, &id, None, &node)?;
             }
         }
         m.subscriptions.retain(|s| s.id != id);

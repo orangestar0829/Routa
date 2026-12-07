@@ -17,6 +17,7 @@ import {
   type DeleteTarget,
   type NodeModalCallbacks,
 } from "./nodes/shared";
+import { ProxyChainModal } from "./nodes/ProxyChainModal";
 import { SchemeGlowGrid } from "./nodes/SchemeGlowGrid";
 
 export function NodesPage() {
@@ -50,6 +51,7 @@ export function NodesPage() {
     open: boolean;
     group: NodeGroup | null;
   }>({ open: false, group: null });
+  const [chainModal, setChainModal] = useState<{ node: ManualNode | null } | null>(null);
   const [batchOpen, setBatchOpen] = useState(false);
   const [deletingTarget, setDeletingTarget] = useState<DeleteTarget | null>(null);
   const [creatingProxy, setCreatingProxy] = useState<{
@@ -64,8 +66,13 @@ export function NodesPage() {
       : nodeGroupUsages(model, deletingTarget.group.id);
   }, [deletingTarget, model]);
 
+  const blockingChains = deletingTarget?.kind === "node" ? (model?.manual_nodes ?? [])
+    .filter((n) => "Chain" in n.kind && n.kind.Chain.hops.some(
+      (hop) => "manual_id" in hop && hop.manual_id === deletingTarget.node.id))
+    .map((n) => n.name) : [];
+
   const handleConfirmDelete = async () => {
-    if (!deletingTarget) return;
+    if (!deletingTarget || blockingChains.length) return;
     try {
       if (deletingTarget.kind === "node") {
         const name = deletingTarget.node.name;
@@ -94,6 +101,7 @@ export function NodesPage() {
   const callbacks: NodeModalCallbacks = {
     showBackToSubs,
     onBackToSubs: () => navigate("/subscriptions"),
+    onNewChain: () => setChainModal({ node: null }),
     onNewManual: () => setManualModal({ open: true, node: null }),
     onNewTailscale: () => setTsModal({ open: true, node: null }),
     onImportYaml: () => setBatchOpen(true),
@@ -115,6 +123,7 @@ export function NodesPage() {
         listener: { ...newListener(listeners), name: node.name },
         initialNode: node.ref,
       }),
+    onEditChain: (node) => setChainModal({ node }),
     onEditManual: (node) => setManualModal({ open: true, node }),
     onEditTailscale: (node) => setTsModal({ open: true, node }),
     onEditGroup: (group) => setGroupModal({ open: true, group }),
@@ -140,6 +149,7 @@ export function NodesPage() {
         }}
       />
 
+      {chainModal && <ProxyChainModal node={chainModal.node} onClose={() => setChainModal(null)} />}
       {manualModal.open && (
         <ManualNodeModal
           node={manualModal.node}
@@ -168,10 +178,13 @@ export function NodesPage() {
             : `确定删除节点「${deletingTarget?.node.name ?? ""}」吗？`
         }
         warningNote={
-          deletingUsages.length > 0
+          blockingChains.length > 0
+            ? `请先编辑代理链「${blockingChains.join("」、「")}」，移除或替换该跳点后再删除。`
+            : deletingUsages.length > 0
             ? `当前正被 ${deletingUsages.join("、")} 使用，删除后相关配置将变为节点缺失状态。`
             : undefined
         }
+        disabled={blockingChains.length > 0}
         loading={deleteManualNode.isPending || deleteNodeGroup.isPending}
         onCancel={() => setDeletingTarget(null)}
         onConfirm={handleConfirmDelete}

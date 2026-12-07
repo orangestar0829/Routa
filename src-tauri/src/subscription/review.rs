@@ -53,6 +53,11 @@ fn matches_member(member: &ExitMember, id: &SubscriptionId, removed: Option<&[St
 
 pub fn affected(model: &Model, id: &SubscriptionId, removed: Option<&[String]>) -> Vec<String> {
     let mut labels = vec![];
+    for node in &model.manual_nodes {
+        if matches!(&node.kind, ManualNodeKind::Chain(chain) if chain.hops.iter().any(|n| matches_node(n, id, removed))) {
+            labels.push(format!("代理链「{}」",node.name));
+        }
+    }
     for exit in &model.exits {
         let used = match &exit.kind {
             ExitKind::Node { node } => matches_node(node, id, removed),
@@ -119,7 +124,8 @@ pub fn replace_references(
     id: &SubscriptionId,
     removed: Option<&[String]>,
     replacement: &NodeRef,
-) {
+) -> Result<(), Vec<ValidationError>> {
+    replace_chain_hops(model, |n| matches_node(n, id, removed), replacement)?;
     let replace_node = |n: &mut NodeRef| {
         if matches_node(n, id, removed) {
             *n = replacement.clone();
@@ -167,6 +173,7 @@ pub fn replace_references(
     for m in &mut model.settings.node_monitor.members {
         replace_member(m);
     }
+    Ok(())
 }
 
 pub fn initialize_info(sub: &mut Subscription) {
@@ -265,7 +272,7 @@ mod tests {
         m.settings.node_monitor.members = vec![ExitMember::Node(old)];
         let removed = vec!["old".into()];
         assert_eq!(affected(&m, &id, Some(&removed)).len(), 4);
-        replace_references(&mut m, &id, Some(&removed), &next);
+        replace_references(&mut m, &id, Some(&removed), &next).unwrap();
         assert!(affected(&m, &id, Some(&removed)).is_empty());
         assert_eq!(m.process_routing.rules[0].node().cloned(), Some(next.clone()));
         assert_eq!(m.node_groups[0].members, vec![next]);
@@ -291,7 +298,7 @@ mod tests {
         let before = affected(&model, &id, Some(&removed));
         assert_eq!(before.len(), 2);
         assert!(before.contains(&"共享规则 #1".into()) && before.contains(&"测试代理".into()));
-        replace_references(&mut model, &id, Some(&removed), &reference("next"));
+        replace_references(&mut model, &id, Some(&removed), &reference("next")).unwrap();
         assert_eq!(model.listeners[0].routing.as_ref().unwrap().rules[0].action, node("next"));
         assert_eq!(model.shared_rules[0].action, node("next"));
         assert!(!model.shared_rules[0].enabled);
@@ -334,6 +341,30 @@ mod tests {
         }
         assert_eq!(s.info.as_ref().unwrap().last_success, Some(10));
         assert_eq!(s.info.as_ref().unwrap().history.len(), 20);
+    }
+    #[test]
+    fn chain_hop_replacement_preserves_order_and_rejects_incompatible_or_duplicate_hops() {
+        let mut m=Model::default();
+        let old=reference("departed");
+        let hop=|id: &str| NodeRef::Manual { manual_id:ManualNodeId(id.into()) };
+        let node=|id: &str, kind| ManualNode{id:ManualNodeId(id.into()),name:id.into(),groups:vec![],kind};
+        for id in ["tail","new"] {
+            m.manual_nodes.push(node(id,ManualNodeKind::Proxy{raw:serde_json::json!({
+                "name":id,"type":"http","server":"127.0.0.1","port":8000
+            })}));
+        }
+        m.manual_nodes.push(node("route", ManualNodeKind::Chain(ProxyChain{hops:vec![old.clone(),hop("tail")]})));
+        let id=SubscriptionId("s".into()); let removed=vec!["departed".into()];
+        assert_eq!(affected(&m,&id,Some(&removed)),vec!["代理链「route」"]);
+        let before=m.clone();
+        for invalid in [hop("tail"),hop("gone"),hop("route")] {
+            assert!(replace_references(&mut m,&id,Some(&removed),&invalid).is_err());
+            assert_eq!(before,m);
+        }
+        replace_references(&mut m,&id,Some(&removed),&hop("new")).unwrap();
+        let ManualNodeKind::Chain(chain)=&m.manual_nodes[2].kind else { panic!() };
+        assert_eq!(chain.hops,vec![hop("new"),hop("tail")]);
+        assert!(affected(&m,&id,Some(&removed)).is_empty());
     }
     #[test]
     fn preview_fingerprint_changes_even_when_only_credentials_change() {

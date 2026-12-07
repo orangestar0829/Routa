@@ -457,3 +457,41 @@ mod live {
         });
     }
 }
+
+#[test]
+fn app_chain_keeps_nic_and_order_without_rerouting_other_udp() {
+    let mut m = fixture(r"C:\Apps\client.exe", "client.exe", [10001, 10002]);
+    let chain_id = ManualNodeId("chain".into());
+    m.manual_nodes.push(ManualNode {
+        id: chain_id.clone(), name: "ordered".into(), groups: vec![],
+        kind: ManualNodeKind::Chain(ProxyChain { hops: ["name", "path"].map(|id|
+            NodeRef::Manual { manual_id: ManualNodeId(id.into()) }
+        ).to_vec() }),
+    });
+    // Path match outranks the name match; only the name match takes the chain.
+    m.process_routing.rules[0].target = Some(RuleTarget::Node(NodeRef::Manual { manual_id: chain_id }));
+    m.process_routing.rules[0].interface = Some(InterfaceGuid("nic".into()));
+    let nic = NetInterface {
+        guid: InterfaceGuid("nic".into()), friendly_name: "Ethernet".into(),
+        description: String::new(), is_up: true, ipv4: vec!["192.168.1.51".parse().unwrap()],
+        ipv6: vec![], mihomo_name: "Ethernet".into(),
+    };
+    let yaml = |m: &Model| -> Value { serde_yaml_ng::from_str(&managed(m, std::slice::from_ref(&nic)).yaml).unwrap() };
+    let y = yaml(&m);
+    let proxy = |name: &str| y["proxies"].as_sequence().unwrap().iter().find(|p| p["name"] == name).unwrap();
+    let target = proxy("__app_name");
+    let first = proxy(target["dialer-proxy"].as_str().unwrap());
+    assert_eq!(first["port"], 10001);
+    assert_eq!(first["interface-name"], "Ethernet");
+    assert_eq!(target["port"], 10002);
+    assert!(target.get("interface-name").is_none());
+    assert_eq!(y["sub-rules"]["__app_chain_udp"], Value::Sequence(vec![
+        s(r"PROCESS-PATH,C:\Apps\client.exe,__app_path"),s("PROCESS-NAME,client.exe,REJECT")
+    ]));
+    assert!(routa_procsvc_proto::managed_config::render(serde_json::to_value(&y).unwrap(),9090,"test").is_ok());
+    m.manual_nodes.remove(1);
+    let y = yaml(&m);
+    let group = y["proxy-groups"].as_sequence().unwrap().iter().find(|g| g["name"] == "__app_name").unwrap();
+    assert_eq!(group["proxies"][0], "REJECT");
+    assert!(y["proxies"].as_sequence().unwrap().iter().all(|p| p["name"] != "__app_name"));
+}

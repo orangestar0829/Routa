@@ -1,3 +1,5 @@
+import { nodeLabel } from "../../lib/refs";
+import { chainProblem } from "../../lib/proxyChain";
 import {
   useEffect,
   useMemo,
@@ -128,11 +130,13 @@ export interface NodeModalCallbacks {
   showBackToSubs: boolean;
   onBackToSubs: () => void;
   onNewManual: () => void;
+  onNewChain: () => void;
   onNewTailscale: () => void;
   onImportYaml: () => void;
   onNewGroup: () => void;
   onSelectSystemNode: (node: NodeVM) => void;
   onCreateProxyFromNode: (node: NodeVM) => void;
+  onEditChain: (node: ManualNode) => void;
   onEditManual: (node: ManualNode) => void;
   onEditTailscale: (node: ManualNode) => void;
   onEditGroup: (group: NodeGroup) => void;
@@ -174,6 +178,9 @@ export function manualNodeUsages(model: Model, manualNode: ManualNode): string[]
   const used = new Set<string>();
   const listeners = model.listeners;
 
+  for (const n of model.manual_nodes) {
+    if ("Chain" in n.kind && n.kind.Chain.hops.some(isManual)) used.add(`代理链「${n.name}」`);
+  }
   for (const exit of model.exits) {
     const k = exit.kind;
     if (
@@ -348,11 +355,13 @@ export function useNodeInventory(params: {
       const tsParsed = isTs ? parseTailscaleState(status?.tailscale[proxy]) : undefined;
       const tsExitNode = ts?.exit_node ?? "";
       const tsLocalOnly = isTs && tsParsed?.state === "LoggedIn" && !tsExitNode.trim();
-      const canTestDelay =
-        !isTs || (tsParsed?.state === "LoggedIn" && Boolean(tsExitNode.trim()));
+      const chain = "Chain" in n.kind ? n.kind.Chain : undefined;
+      const chainIssue = chain ? chainProblem(model, chain) : undefined;
+      const canTestDelay = !chainIssue && (
+        !isTs || (tsParsed?.state === "LoggedIn" && Boolean(tsExitNode.trim())));
       const monInfo = monitorMap.get(key);
       const monitorDown = Boolean(monitoredKeys.has(key) && monInfo?.down);
-      const isIssue =
+      const isIssue = Boolean(chainIssue) ||
         (canTestDelay && delay != null && delay.ms === null && !delay.stale) ||
         monitorDown ||
         tsParsed?.state === "Failed" ||
@@ -362,7 +371,7 @@ export function useNodeInventory(params: {
 
       const rawObj =
         !isTs && typeof n.kind === "object" && "Proxy" in n.kind ? n.kind.Proxy.raw : null;
-      const proto = isTs
+      const proto = chain ? "CHAIN" : isTs
         ? "Tailscale"
         : String(
             (rawObj && typeof rawObj === "object" && "type" in rawObj
@@ -384,9 +393,9 @@ export function useNodeInventory(params: {
         name: n.name,
         sourceKind: isTs ? "tailscale" : "manual",
         sourceId: isTs ? "tailscale" : "manual",
-        sourceName: isTs ? "Tailscale" : "手动节点",
+        sourceName: chain ? "代理链" : isTs ? "Tailscale" : "手动节点",
         protocol: proto,
-        endpoint: isTs
+        endpoint: chain ? chainIssue ?? chain.hops.map((hop) => nodeLabel(model, hop)).join(" → ") : isTs
           ? tsParsed?.ip || ts?.hostname || "Tailnet"
           : server
             ? port
@@ -1102,12 +1111,13 @@ export function toggleMonitorMembers(
 
 export function AddNodeMenu({
   onNewManual,
+  onNewChain,
   onNewTailscale,
   onImportYaml,
   onNewGroup,
 }: Pick<
   NodeModalCallbacks,
-  "onNewManual" | "onNewTailscale" | "onImportYaml" | "onNewGroup"
+  "onNewManual" | "onNewChain" | "onNewTailscale" | "onImportYaml" | "onNewGroup"
 >) {
   return (
     <Dropdown
@@ -1117,6 +1127,7 @@ export function AddNodeMenu({
       render={
         <Dropdown.Menu>
           <Dropdown.Item onClick={onNewManual}>新增手动节点</Dropdown.Item>
+          <Dropdown.Item onClick={onNewChain}>新增代理链</Dropdown.Item>
           <Dropdown.Item onClick={onNewTailscale}>新增 Tailscale 实例</Dropdown.Item>
           <Dropdown.Item onClick={onImportYaml}>导入 YAML</Dropdown.Item>
           <Dropdown.Divider />
@@ -1812,7 +1823,7 @@ export function NodeGroupModal({
           label: `${n.name} · ${s.name}`,
         })),
       ),
-      ...manualNodes.map((n) => ({
+      ...manualNodes.filter((n) => !("Chain" in n.kind)).map((n) => ({
         ref: { manual_id: n.id } as NodeRef,
         label: `${n.name} · 手动`,
       })),

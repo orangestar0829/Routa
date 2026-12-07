@@ -244,7 +244,15 @@ fn rule_providers(v: &Value) -> Result<()> {
     Ok(())
 }
 
-fn rules(v: &Value, providers: Option<&Object>, extended: bool) -> Result<()> {
+fn chain_udp_table(name: &str) -> bool {
+    name == "__app_chain_udp" || ["__udp_port_", "__udp_aux_"].iter().any(|p| {
+        name.strip_prefix(p).is_some_and(|id| !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-')))
+    })
+}
+
+fn rules(v: &Value, config: Option<&Value>, table: Option<&str>) -> Result<()> {
+    let extended = config.is_some();
+    let providers = config.and_then(|c| c["rule-providers"].as_object());
     for r in rows(v)? {
         let line = string(r)?;
         let mut tokens = line.split(',');
@@ -261,6 +269,11 @@ fn rules(v: &Value, providers: Option<&Object>, extended: bool) -> Result<()> {
                     && tag.bytes().all(|c| c.is_ascii_alphanumeric() || b"_.-!".contains(&c))
             }),
             "MATCH" => args.len() == 1,
+            "NETWORK" => config.is_some() && args.as_slice() == ["udp", "REJECT"],
+            // Only generated UDP dispatch tables; forbid nesting and cycles.
+            "SUB-RULE" => args.len() == 3 && args[0] == "(NETWORK" && args[1] == "udp)"
+                && !table.is_some_and(chain_udp_table) && chain_udp_table(args[2])
+                && config.and_then(|c| c["sub-rules"].get(args[2])).is_some_and(Value::is_array),
             "IP-CIDR" | "IP-CIDR6" => {
                 args.len() == 2 || (args.len() == 3 && args[2] == "no-resolve")
             }
@@ -275,7 +288,10 @@ fn rules(v: &Value, providers: Option<&Object>, extended: bool) -> Result<()> {
 }
 fn listener(v: &Value, controller_port: u16) -> Result<()> {
     let o = object(v)?;
-    keys(o, "name type listen port proxy rule users")?;
+    keys(o, "name type listen port proxy rule users udp")?;
+    if o.get("udp").is_some_and(|udp| *udp != false || !matches!(v["type"].as_str(), Some("mixed" | "socks"))) {
+        return Err("链式监听器仅允许显式关闭 UDP".into());
+    }
     scalars(o, &["users"])?;
     if !matches!(string(&v["type"])?, "http" | "socks" | "mixed")
         || (v["listen"] != "localhost" && string(&v["listen"])?.parse::<IpAddr>().is_err())
@@ -358,11 +374,10 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
     if let Some(p) = o.get("rule-providers") {
         rule_providers(p)?;
     }
-    let providers = o.get("rule-providers").and_then(Value::as_object);
-    rules(&config["rules"], providers, true)?;
+    rules(&config["rules"], Some(&config), None)?;
     if let Some(v) = o.get("sub-rules") {
-        for r in object(v)?.values() {
-            rules(r, providers, true)?;
+        for (name, r) in object(v)? {
+            rules(r, Some(&config), Some(name))?;
         }
     }
     if let Some(tun) = o.get("tun") {
@@ -410,7 +425,7 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
             }
         }
         if let Some(v) = m.get("fake-ip-filter") {
-            rules(v, None, false)?;
+            rules(v, None, None)?;
         }
     }
     config["external-controller"] = json!(format!("127.0.0.1:{port}"));
@@ -558,5 +573,26 @@ mod tests {
         });
         let err = render(bad_cfg, 9090, "service-secret").unwrap_err();
         assert!(err.contains("ws-path"), "unexpected error: {err}");
+    }
+}
+
+#[cfg(test)]
+mod chain_policy_tests {
+    use super::*;
+    #[test]
+    fn permits_only_bounded_nonrecursive_udp_dispatch_and_tcp_only_listener() {
+        let cfg = json!({"mode":"rule","rules":["SUB-RULE,(NETWORK,udp),__udp_port_p1","MATCH,DIRECT"],
+            "sub-rules":{"__udp_port_p1":["DOMAIN,example.com,REJECT","MATCH,DIRECT"]},
+            "listeners":[{"name":"tcp","listen":"127.0.0.1","port":9999,"type":"mixed","udp":false,"proxy":"p"}]});
+        assert!(render(cfg.clone(),9090,"local").is_ok());
+        for invalid in ["SUB-RULE,(NETWORK,tcp),__udp_port_p1","SUB-RULE,(NETWORK,udp),absent",
+            "SUB-RULE,(NETWORK,udp),__udp_port_other","NETWORK,udp,DIRECT"] {
+            let mut v=cfg.clone();v["rules"][0]=json!(invalid);
+            assert!(render(v,9090,"local").is_err());
+        }
+        let mut v=cfg.clone();v["sub-rules"]["__udp_port_p1"][0]=cfg["rules"][0].clone();
+        assert!(render(v,9090,"local").is_err());
+        let mut v=cfg;v["listeners"][0]["udp"]=json!(true);
+        assert!(render(v,9090,"local").is_err());
     }
 }
