@@ -1,0 +1,186 @@
+name: Routa isolated Windows verification
+
+on:
+  push:
+    branches: ['verify/routa-v091-stack']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  frontend:
+    name: Frontend tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 61322059ed4d4c0dec117bcccd76d0254e64b978
+          persist-credentials: false
+      - name: Check exact source revision
+        run: |
+          git rev-parse HEAD
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: '10'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm typecheck
+      - name: Frontend tests
+        run: pnpm test
+      - name: Frontend production build
+        run: pnpm build
+
+  windows:
+    name: Windows tests and build
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 61322059ed4d4c0dec117bcccd76d0254e64b978
+          persist-credentials: false
+      - name: Check exact source revision
+        run: |
+          git rev-parse HEAD
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: '10'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          workspaces: src-tauri -> target
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Fetch and verify the pinned mihomo core
+        run: pnpm fetch-mihomo
+      - name: Build the process-routing service
+        run: pnpm build-procsvc --locked
+      - name: Build artifact regression tests
+        run: node --test scripts/build-artifacts.test.mjs scripts/updater-manifest.test.mjs
+      - name: Rust tests
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --workspace
+      - name: Real mihomo integration test
+        timeout-minutes: 10
+        env:
+          MIHOMO_BIN: ${{ github.workspace }}\src-tauri\binaries\mihomo-x86_64-pc-windows-msvc.exe
+          # Ensure curl sends loopback requests through the test's proxy.
+          NO_PROXY: ''
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --test e2e_real_core -- --ignored --nocapture
+      - name: Verify protected DNS and Fake-IP on the pinned Windows core
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP ('routa-dns-' + [guid]::NewGuid().ToString('N'))
+          $env:ROUTA_DNS_FIXTURE_DIR = Join-Path $root 'fixtures'
+          $coreHome = Join-Path $root 'core'
+          $null = New-Item -ItemType Directory -Path $env:ROUTA_DNS_FIXTURE_DIR,$coreHome -Force
+          $geo = Join-Path $coreHome 'GeoSite.dat'
+          [IO.File]::WriteAllBytes($geo, [Convert]::FromHexString('0a190a02434e12130802120f666978747572652d636e2e74657374'))
+          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib config_gen::dns_fixtures::protected_dns_fixture_snapshot_and_optional_export -- --exact
+          if ($LASTEXITCODE) { throw 'DNS fixture could not be exported.' }
+          $mihomo = (Resolve-Path 'src-tauri/binaries/mihomo-x86_64-pc-windows-msvc.exe').Path
+          foreach ($case in 'single','chain','geosite','unavailable','fakeip','fakeip-unavailable') {
+            $yaml = Join-Path $env:ROUTA_DNS_FIXTURE_DIR "$case.yaml"
+            & $mihomo -d $coreHome -f $yaml -t
+            if ($LASTEXITCODE) { throw "Pinned Mihomo rejected DNS fixture ${case}." }
+          }
+          node scripts/smoke-mihomo-fakeip-windows.mjs $mihomo (Join-Path $env:ROUTA_DNS_FIXTURE_DIR 'fakeip.yaml') $geo
+          if ($LASTEXITCODE) { throw 'Windows Fake-IP loopback smoke failed.' }
+      - name: Build Windows installer
+        run: ./node_modules/.bin/tauri.cmd build --bundles nsis -- --locked
+      - name: Verify installed payload and build fingerprints
+        run: node scripts/verify-installer.mjs
+      - name: Test managed desktop lifecycle as a standard user
+        run: |
+          # Build as the runner, then execute only the isolated desktop/service fixtures
+          # as a short-lived standard Windows user. The test's elevation guard stays enabled.
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:ProgramData ('routa-ci-' + [guid]::NewGuid().ToString('N'))
+          $account = 'routa_' + [guid]::NewGuid().ToString('N').Substring(0, 10)
+          $password = ConvertTo-SecureString ('A!4a' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
+          $identity = "$env:COMPUTERNAME\$account"
+          $user = $null
+          $child = $null
+          $null = New-Item -ItemType Directory -Path $stage
+          try {
+              $build = Join-Path $stage 'build.jsonl'
+              cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked --no-run --message-format=json > $build
+              if ($LASTEXITCODE) { throw 'Could not build the integration tests.' }
+              $bins = Get-Content -LiteralPath $build | ConvertFrom-Json |
+                  Where-Object { $_.reason -eq 'compiler-artifact' -and $_.profile.test -and $_.executable }
+              Copy-Item -LiteralPath ($bins | Where-Object { $_.target.name -eq 'routa-procsvc' }).executable (Join-Path $stage 'service-test.exe')
+              Copy-Item -LiteralPath ($bins | Where-Object { $_.target.name -eq 'routa_lib' }).executable (Join-Path $stage 'desktop-test.exe')
+              Copy-Item -LiteralPath 'src-tauri/binaries/mihomo-x86_64-pc-windows-msvc.exe' (Join-Path $stage 'mihomo.exe')
+              $user = New-LocalUser -Name $account -Password $password -AccountNeverExpires
+              $users = Get-LocalGroup -SID 'S-1-5-32-545'
+              if (!(Get-LocalGroupMember -Group $users | Where-Object SID -eq $user.SID)) {
+                  Add-LocalGroupMember -Group $users -Member $user
+              }
+              & icacls.exe $stage /grant "${identity}:(OI)(CI)M" | Out-Null
+              if ($LASTEXITCODE) { throw 'Could not grant the standard user access to the test stage.' }
+              $childScript = Join-Path $stage 'test-as-user.ps1'
+              @'
+          $ErrorActionPreference = 'Stop'
+          Set-Location -LiteralPath $PSScriptRoot
+          $env:ROUTA_TEST_DESKTOP_DIR = $PSScriptRoot
+          $env:ROUTA_TEST_MIHOMO = Join-Path $PSScriptRoot 'mihomo.exe'
+          # Start-Process -Credential inherits the elevated runner's TEMP values.
+          # Set a test-private directory writable by this standard user.
+          $fixtureTemp = Join-Path $PSScriptRoot 'fixture-temp'
+          $null = New-Item -ItemType Directory -Force -Path $fixtureTemp
+          $env:TEMP = $fixtureTemp
+          $env:TMP = $fixtureTemp
+          $service = $null
+          Start-Transcript (Join-Path $PSScriptRoot 'test-transcript.txt')
+          try {
+              $pipeResult = & './service-test.exe' --exact server::tests::pipe::managed_core_test::managed_core_over_real_pipe --ignored --nocapture
+              $pipeCode = $LASTEXITCODE
+              $pipeResult
+              if ($pipeCode -ne 0 -or ($pipeResult -join ' ') -notmatch '1 passed; 0 failed') { throw 'Managed process-retirement pipe test failed.' }
+              $service = Start-Process -FilePath (Join-Path $PSScriptRoot 'service-test.exe') -ArgumentList @('--exact', 'server::tests::pipe::managed_core_test::desktop_service_fixture', '--ignored', '--nocapture') -RedirectStandardOutput 'service.out' -RedirectStandardError 'service.err' -PassThru
+              $deadline = [DateTime]::UtcNow.AddSeconds(20)
+              while (!(Test-Path 'pipe') -and !$service.HasExited -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
+              if (!(Test-Path 'pipe')) { throw 'The ordinary-user service fixture did not start.' }
+              $result = & './desktop-test.exe' --exact runtime::tests::desktop_service_lifecycle --ignored --nocapture
+              $code = $LASTEXITCODE
+              $result
+              if ($code -ne 0 -or ($result -join ' ') -notmatch '1 passed; 0 failed') { throw 'Desktop lifecycle test failed.' }
+              Set-Content -LiteralPath 'done' -Value 'finished'
+              if (!$service.WaitForExit(15000)) { throw 'The service fixture timed out on exit.' }
+              if ($service.ExitCode -ne 0 -or (Get-Content -Raw 'service.out') -notmatch '1 passed; 0 failed') { throw 'Service fixture failed.' }
+          } finally {
+              if ($service -and !$service.HasExited) { $service.Kill() }
+              Get-Content 'service.out','service.err' -ErrorAction SilentlyContinue
+              Stop-Transcript
+          }
+          '@ | Set-Content -LiteralPath $childScript
+              $creds = [pscredential]::new($identity, $password)
+              $child = Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -Credential $creds -LoadUserProfile -WorkingDirectory $stage -ArgumentList @('-NoProfile', '-NonInteractive', '-File', ('"' + $childScript + '"')) -PassThru
+              if (!$child.WaitForExit(150000)) { throw 'Ordinary-user desktop test timed out.' }
+              if (Test-Path (Join-Path $stage 'test-transcript.txt')) { Get-Content (Join-Path $stage 'test-transcript.txt') }
+              if ($child.ExitCode -ne 0 -or !(Test-Path (Join-Path $stage 'done'))) { throw 'Ordinary-user desktop test did not complete successfully.' }
+          } finally {
+              if ($child -and !$child.HasExited) { $child.Kill() }
+              Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
+              if ($user) { Remove-LocalUser -InputObject $user }
+          }
