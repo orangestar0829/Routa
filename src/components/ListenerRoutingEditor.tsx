@@ -1,5 +1,5 @@
 import { RuleFields } from "./SharedRuleFields";
-import { ACTION_LABELS, MATCH_LABELS } from "../lib/sharedRouting";
+import { ruleActionLabel, MATCH_LABELS } from "../lib/sharedRouting";
 import { useRef, useState } from "react";
 import { Button, Collapse, Input, Modal, Select, Toast, Typography } from "@douyinfe/semi-ui-19";
 import { IconArrowDown, IconArrowUp, IconDelete, IconPlus } from "@douyinfe/semi-icons";
@@ -42,6 +42,7 @@ export function ListenerRoutingEditor({
   onRulesChange: (rules: PortRule[]) => void;
   onUnmatchedChange: (action: RuleAction) => void;
 }) {
+  const {data:model}=useModel();
   const [probeInput, setProbeInput] = useState("");
   const [probeResult, setProbeResult] = useState("");
   const verifyCollapseRef = useRef<HTMLDivElement>(null);
@@ -67,6 +68,7 @@ export function ListenerRoutingEditor({
       let hit = false;
       if (rule.matcher === "Domain") hit = input === v;
       else if (rule.matcher === "DomainSuffix") hit = input === v || input.endsWith("." + v);
+      else if (rule.matcher === "DomainKeyword") hit = input.includes(v);
       else if (rule.matcher === "Ipv4Cidr" && isValidCidr(v) && isValidCidr(input + "/32")) {
         const [ip, prefix] = v.split("/");
         const num = (s: string) => s.split(".").reduce((a, b) => (a * 256 + Number(b)) >>> 0, 0);
@@ -76,9 +78,9 @@ export function ListenerRoutingEditor({
         setProbeResult(source + "的 " + MATCH_LABELS[rule.matcher] + " 由内核匹配，此处无法离线验证。");
         return;
       }
-      if (hit) { setProbeResult("匹配 " + source + "：" + rule.value + " → " + ACTION_LABELS[rule.action]); return; }
+      if (hit) { setProbeResult("匹配 " + source + "：" + rule.value + " → " + ruleActionLabel(rule.action,model)); return; }
     }
-    setProbeResult("未匹配规则 → " + ACTION_LABELS[unmatched]);
+    setProbeResult("未匹配规则 → " + ruleActionLabel(unmatched,model));
   };
 
   return (
@@ -145,7 +147,7 @@ export function ListenerRoutingEditor({
             </Typography.Text>
             <Select
               style={{ width: 160 }}
-              value={unmatched}
+              value={typeof unmatched === "string" ? unmatched : "Reject"}
               onChange={(v) => {
                 onUnmatchedChange(v as RuleAction);
                 setProbeResult("");
