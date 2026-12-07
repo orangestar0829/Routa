@@ -6,6 +6,7 @@ import { ApplyResultProvider } from "./components/ApplyResultSnackbar";
 import { AppShell } from "./components/AppShell";
 import { ExitConfirmDialog } from "./components/ExitConfirmDialog";
 import { OverviewPage } from "./pages/OverviewPage";
+import { SharedRoutingPage } from "./pages/SharedRouting";
 import { ListenersPage } from "./pages/ListenersPage";
 import { AppsPage } from "./pages/AppsPage";
 import { ProcessRoutingPage } from "./pages/ProcessRoutingPage";
@@ -27,6 +28,7 @@ function ApplicationShell() {
       <ExitConfirmDialog />
       <Routes>
         <Route path="/" element={<OverviewPage />} />
+        <Route path="/shared-routing" element={<SharedRoutingPage />} />
         <Route path="/listeners" element={<ListenersPage />} />
         <Route path="/apps" element={<AppsPage />} />
         <Route path="/process-routing" element={<ProcessRoutingPage />} />

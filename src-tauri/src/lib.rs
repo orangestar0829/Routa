@@ -141,6 +141,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::get_status,
             commands::save_listener,
             commands::save_proxy,
+            commands::save_shared_routing,
             commands::delete_listener,
             commands::save_exit,
             commands::delete_exit,
