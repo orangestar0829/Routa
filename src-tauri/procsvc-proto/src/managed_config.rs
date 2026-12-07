@@ -204,13 +204,60 @@ fn proxy(v: &Value) -> Result<()> {
     }
     Ok(())
 }
-fn rules(v: &Value) -> Result<()> {
+pub fn valid_provider_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 64
+        && name.as_bytes()[0].is_ascii_alphanumeric()
+        && name.bytes().all(|c| c.is_ascii_alphanumeric() || b"_.-".contains(&c))
+}
+
+pub fn valid_provider_url(value: &str) -> bool {
+    value.len() <= 2048
+        && !value.chars().any(|c| c.is_whitespace() || c.is_control() || c == '\\')
+        && value.split_once("://").is_some_and(|(scheme, rest)| {
+            let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+            (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https"))
+                && !authority.is_empty() && !authority.contains('@')
+        })
+        && url::Url::parse(value).is_ok_and(|url| {
+            url.has_host() && url.username().is_empty() && url.password().is_none()
+                && url.fragment().is_none()
+        })
+}
+
+fn rule_providers(v: &Value) -> Result<()> {
+    for (name, provider) in object(v)? {
+        let o = object(provider)?;
+        keys(o, "type url proxy behavior format interval size-limit")?;
+        if !valid_provider_name(name)
+            || provider["type"] != "http" || provider["proxy"] != "DIRECT"
+            || !valid_provider_url(string(&provider["url"])?)
+            || !matches!(string(&provider["behavior"])?, "classical" | "domain" | "ipcidr")
+            || !matches!(string(&provider["format"])?, "yaml" | "text" | "mrs")
+            || (provider["format"] == "mrs" && provider["behavior"] == "classical")
+            || !provider["interval"].as_u64().is_some_and(|i| (60..=31_536_000).contains(&i))
+            || provider["size-limit"].as_u64() != Some(16 * 1024 * 1024)
+        {
+            return Err("无效的托管 HTTP 规则集".into());
+        }
+    }
+    Ok(())
+}
+
+fn rules(v: &Value, providers: Option<&Object>, extended: bool) -> Result<()> {
     for r in rows(v)? {
         let line = string(r)?;
         let mut tokens = line.split(',');
         let kind = tokens.next().unwrap_or("");
         let args: Vec<_> = tokens.collect();
         let ok = match kind {
+            "RULE-SET" if extended => args.len() == 2 && providers.is_some_and(|p| p.contains_key(args[0])),
+            "GEOIP" if extended => args.len() == 2 && valid_provider_name(args[0]),
+            "GEOSITE" if extended => args.len() == 2 && args[0].len() <= 128 && args[0].split('@').all(|s| {
+                let tag = s.strip_prefix('!').unwrap_or(s);
+                !tag.is_empty() && tag.as_bytes()[0].is_ascii_alphanumeric()
+                    && tag.bytes().all(|c| c.is_ascii_alphanumeric() || b"_.-!".contains(&c))
+            }),
             "MATCH" => args.len() == 1,
             "IP-CIDR" | "IP-CIDR6" => {
                 args.len() == 2 || (args.len() == 3 && args[2] == "no-resolve")
@@ -248,7 +295,7 @@ fn listener(v: &Value, controller_port: u16) -> Result<()> {
 }
 pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
     let o = object(&config)?;
-    keys(o,"mode ipv6 log-level find-process-mode unified-delay allow-lan external-controller secret profile proxies proxy-groups listeners rules sub-rules auto-detect-interface tun dns")?;
+    keys(o,"mode ipv6 log-level find-process-mode unified-delay allow-lan external-controller secret profile proxies proxy-groups listeners rules sub-rules rule-providers auto-detect-interface tun dns")?;
     scalars(
         o,
         &[
@@ -258,6 +305,7 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
             "listeners",
             "rules",
             "sub-rules",
+            "rule-providers",
             "tun",
             "dns",
         ],
@@ -305,10 +353,14 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
             }
         }
     }
-    rules(&config["rules"])?;
+    if let Some(p) = o.get("rule-providers") {
+        rule_providers(p)?;
+    }
+    let providers = o.get("rule-providers").and_then(Value::as_object);
+    rules(&config["rules"], providers, true)?;
     if let Some(v) = o.get("sub-rules") {
         for r in object(v)?.values() {
-            rules(r)?;
+            rules(r, providers, true)?;
         }
     }
     if let Some(tun) = o.get("tun") {
@@ -356,7 +408,7 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
             }
         }
         if let Some(v) = m.get("fake-ip-filter") {
-            rules(v)?;
+            rules(v, None, false)?;
         }
     }
     config["external-controller"] = json!(format!("127.0.0.1:{port}"));
@@ -383,6 +435,21 @@ mod tests {
             "dns":{"enhanced-mode":"fake-ip","fake-ip-filter-mode":"rule","fake-ip-filter":["DOMAIN-SUFFIX,local,real-ip","MATCH,fake-ip"]}
         });
         assert!(render(config, 9090, "test").is_ok());
+    }
+
+    #[test]
+    fn accepts_only_declared_bounded_http_providers() {
+        let config = json!({"mode":"rule", "rules":["MATCH,REJECT"],
+            "sub-rules":{"port":["RULE-SET,sites,DIRECT","GEOSITE,cn,DIRECT","GEOIP,CN,DIRECT","MATCH,REJECT"]},
+            "rule-providers":{"sites":{"type":"http","url":"https://example.com/sites","proxy":"DIRECT",
+                "behavior":"domain","format":"mrs","interval":600,"size-limit":16777216}}});
+        assert!(render(config.clone(), 9090, "test").is_ok());
+        for (key, val) in [("path",json!("a")), ("type",json!("file")), ("url",json!("file:///a")),
+            ("size-limit",json!(0)), ("proxy",json!("GLOBAL")), ("format",json!("unknown"))] {
+            let mut bad = config.clone();
+            bad["rule-providers"]["sites"][key] = val;
+            assert!(render(bad, 9090, "test").is_err(), "{key}");
+        }
     }
 
     #[test]

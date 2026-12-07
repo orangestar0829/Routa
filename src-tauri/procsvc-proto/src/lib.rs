@@ -6,8 +6,8 @@ pub mod netroute;
 
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
-// v11 adds find-process-mode and modern proxy fields to the managed config allowlist.
-pub const PROTO_VERSION: u32 = 11;
+// v12 accepts bounded HTTP rule providers in the managed configuration.
+pub const PROTO_VERSION: u32 = 12;
 pub const PIPE_NAME: &str = r"\\.\pipe\RoutaProcSvc";
 pub const SERVICE_NAME: &str = "RoutaProcSvc";
 /// 应用分流中允许绕过 TUN 的局域网、链路本地、组播和有限广播目的地址。
@@ -393,7 +393,7 @@ mod tests {
 
         let ds = serde_json::to_string(&DesiredState { rules: vec![], routa_pid: 1 }).unwrap();
         assert!(!ds.contains("on_routa_exit"));
-        assert_eq!(PROTO_VERSION, 11);
+        assert_eq!(PROTO_VERSION, 12);
         let tun_json = serde_json::to_string(&Action::Tun).unwrap();
         assert_eq!(serde_json::from_str::<Action>(&tun_json).unwrap(), Action::Tun);
         let lp = LearnedPath { rule_id: "r1".into(), path: r"C:\a\x.exe".into() };
