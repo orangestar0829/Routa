@@ -762,7 +762,7 @@ error?: DelayError | null;
  */
 stale?: boolean }
 export type DesktopState = { preferences: UiPreferences; connection: CaptureMode | null; requested: CaptureMode | null; error: string | null; auto_tun: AutoTun | null; tun_block_reason: string | null; core_service_available: boolean; taskbar_status_supported: boolean }
-export type DnsProtection = { enabled: boolean; proxy_exit: ExitId | null; direct_dns: string; proxy_doh: string; bootstrap_dns: string; direct_suffixes: string[]; direct_geosite_cn: boolean }
+export type DnsProtection = { enabled: boolean; proxy_exit: ExitId | null; direct_dns: string; proxy_doh: string; bootstrap_dns: string; direct_suffixes: string[]; direct_geosite_cn: boolean; tun_fake_ip: boolean }
 export type DnsMode = "FakeIp" | "System"
 export type Exit = { id: ExitId; name: string; kind: ExitKind; interface: InterfaceGuid | null }
 export type ExitHealth = { status: ExitStatus; effective_members: NodeRef[]; missing_members: ExitMember[]; 

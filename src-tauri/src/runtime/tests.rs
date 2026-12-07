@@ -1478,6 +1478,79 @@ async fn dns_reload_stop_failure_retains_handle_and_retries_before_any_new_reloa
     h.rt.shutdown().await;
 }
 
+#[tokio::test(start_paused = true)]
+async fn dns_managed_transitions_keep_auto_and_manual_capture_and_respect_system_mode() {
+    use routa_procsvc_proto::{CoreRequest as Op, Response, CoreState as State};
+    use serde_json::{json, Value};
+    #[derive(Default)]
+    struct Service { state: Mutex<(Option<u64>,u16)>, writes: Mutex<Vec<Value>> }
+    #[async_trait]
+    impl CoreChannel for Service {
+        async fn core(&self, instance:u64, op:Op)->Result<Response,String> {
+            let mut state=self.state.lock().unwrap();
+            if let Op::Start{ controller_port }=op {
+                assert!(state.0.is_none(), "two managed instances may not overlap");
+                *state=(Some(instance),controller_port);
+            } else if state.0!=Some(instance) {
+                return Err("stale managed instance".into());
+            } else {
+                match op {
+                    Op::Stop=>state.0=None,
+                    Op::State=>{},
+                    Op::Version=>return Ok(Response::CoreData(json!("fixture"))),
+                    Op::Connections=>return Ok(Response::CoreData(json!({}))),
+                    Op::Logs { after }=>return Ok(Response::CoreData(json!({"cursor":after,"lines":[]}))),
+                    Op::ApplyConfig { config }=>{
+                        let rendered=routa_procsvc_proto::managed_config::render(config,state.1,"fixture")?;
+                        self.writes.lock().unwrap().push(serde_json::from_slice(&rendered).unwrap());
+                    },
+                    other=>return Err(format!("unexpected operation: {other:?}")),
+                }
+            }
+            Ok(Response::CoreState(State { pid:state.0.map(|_| PID), last_exit:None }))
+        }
+    }
+    let mut model=model_with_dns_exit(false);
+    model.settings.dns_protection.enabled=true;
+    let h=harness(&model);
+    let service=Arc::new(Service::default());
+    h.rt.set_core_channel(Some(service.clone()));
+    h.rt.restart_core().await;
+    let mut settings=model.settings;
+    settings.dns_protection.tun_fake_ip=true;
+    let count=service.writes.lock().unwrap().len();
+    h.rt.save_settings(settings.clone(), |_| Ok(())).await.unwrap();
+    assert_eq!(service.writes.lock().unwrap().len(), count); // armed; no silent TUN/reload
+    assert_eq!(h.rt.status().tun_mode, TunMode::Off);
+    let capture=model.exits[0].id.clone();
+    h.rt.mutate_process_routing(|rules| rules.rules.push(ProcessRule {
+        processes:vec![ProcessEntry::name("chat.exe")],
+        target:Some(RuleTarget::Node(NodeRef::Manual { manual_id:ManualNodeId("dns-node".into()) })),
+        ..Default::default()
+    })).await.unwrap();
+    let last=||service.writes.lock().unwrap().last().unwrap().clone();
+    assert_eq!(h.rt.status().tun_mode,TunMode::Auto);
+    assert_eq!(last()["dns"]["enhanced-mode"],"fake-ip");
+    assert_eq!(last()["dns"]["nameserver"][0],"https://1.1.1.1/dns-query#__routa_dns__");
+    h.rt.set_tun_exit(Some(capture.clone())).await.unwrap();
+    assert_eq!(h.rt.status().tun_mode,TunMode::User(capture));
+    settings.dns_mode=DnsMode::System;
+    h.rt.save_settings(settings.clone(), |_| Ok(())).await.unwrap();
+    assert_eq!(last()["dns"]["nameserver"],json!(["system"]));
+    assert!(last().get("hosts").is_none());
+    h.rt.set_tun_exit(None).await.unwrap();
+    assert_eq!(h.rt.status().tun_mode,TunMode::Auto);
+    settings.dns_mode=DnsMode::FakeIp;
+    settings.dns_protection.direct_suffixes.push("lan".into());
+    h.rt.save_settings(settings, |_| Ok(())).await.unwrap();
+    assert_eq!(last()["dns"]["nameserver-policy"]["+.lan"][0],"223.5.5.5");
+    h.rt.mutate_process_routing(|rules| rules.rules.clear()).await.unwrap();
+    assert_eq!(h.rt.status().tun_mode,TunMode::Off);
+    assert_eq!(last()["dns"]["enhanced-mode"],"redir-host");
+    assert_eq!(h.launcher.count(),0, "never fall back to unmanaged core");
+    h.rt.shutdown().await;
+}
+
 #[tokio::test]
 async fn settings_autostart_failure_keeps_model_and_file_unchanged() {
     let m = model_with_listener(false);

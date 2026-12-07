@@ -67,7 +67,8 @@ pub enum SettingsSaveError {
 fn validate_dns_exit_change(old: &Model, new: &Model) -> Result<(), Vec<ValidationError>> {
     let previous = &old.settings.dns_protection;
     let current = &new.settings.dns_protection;
-    if !current.enabled || (previous.enabled && previous.proxy_exit == current.proxy_exit) {
+    if !current.enabled || (previous.enabled && previous.proxy_exit == current.proxy_exit
+        && (!current.tun_fake_ip || previous.tun_fake_ip)) {
         return Ok(());
     }
     let eligible = current.proxy_exit.as_ref().is_some_and(|id| {
@@ -599,6 +600,10 @@ impl Inner {
         let mode = TunMode::effective(m, eng.user_tun.as_ref(), managed);
         if mode != TunMode::Off && m.settings.dns_protection.enabled {
             self.check_generated(&m.settings, &generate_for_capture(&input, TunMode::Off), managed).await?;
+        } else if mode == TunMode::Off && m.settings.dns_protection.enabled &&
+            m.settings.dns_protection.tun_fake_ip && m.settings.dns_mode == crate::model::DnsMode::FakeIp {
+            // Validate the future managed shape without starting a service or TUN device.
+            self.check_generated(&m.settings, &generate_for_capture(&input, TunMode::Auto), true).await?;
         }
         self.check_generated(&m.settings, &generate_for_capture(&input, mode), managed).await
     }
@@ -1472,7 +1477,14 @@ impl Runtime {
             && matches!(&self.inner.status.lock().unwrap().last_apply,
                 Some(ApplyOutcome::StopUnconfirmed { .. } | ApplyOutcome::FailedKeptPrevious { .. } | ApplyOutcome::FailedClosed { .. }
                     | ApplyOutcome::FailedCoreStopped { .. } | ApplyOutcome::NotRunning { .. })));
-        let apply_policy = !tun_enabled && (policy_changed || retry_policy);
+        let old = &old_settings.dns_protection;
+        let new = &settings.dns_protection;
+        let active = |p: &crate::model::DnsProtection, mode: crate::model::DnsMode|
+            p.enabled && (!tun_enabled || (p.tun_fake_ip && mode == crate::model::DnsMode::FakeIp));
+        let mut old_for_mode = old.clone();
+        if !tun_enabled { old_for_mode.tun_fake_ip = new.tun_fake_ip; }
+        let affected = active(old, old_settings.dns_mode) || active(new, settings.dns_mode);
+        let apply_policy = (affected && (&old_for_mode != new || retry_policy)) || eng.dns_settings_pending;
         let core_changed = restart_needed || (dns_changed && tun_enabled) || apply_policy;
         let mut model = eng.model.clone();
         model.settings = settings;

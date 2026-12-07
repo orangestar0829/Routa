@@ -8,7 +8,7 @@ import { InlineAlert } from "./Primitives";
 const DEFAULT: DnsProtection = {
   enabled: false, proxy_exit: null, direct_dns: "223.5.5.5",
   proxy_doh: "https://1.1.1.1/dns-query", bootstrap_dns: "https://223.5.5.5/dns-query",
-  direct_suffixes: [], direct_geosite_cn: false,
+  direct_suffixes: [], direct_geosite_cn: false, tun_fake_ip: false,
 };
 
 function exitOptions(model: Model) {
@@ -43,7 +43,8 @@ export function DnsDiversion({model, status, busy, save, describeError}: Props) 
   // preserves that exit, so a never-configured profile cannot have a pending disable.
   const hasDnsHistory = config.enabled || config.proxy_exit != null;
   const failed = hasDnsHistory && !!status?.last_apply && !("Reloaded" in status.last_apply);
-  const state = failed ? "已保存，未确认生效" : !config.enabled ? "已关闭" : inTun ? "TUN 中暂停" : !savedExit ||
+  const protectedTun = config.tun_fake_ip && model.settings.dns_mode !== "System";
+  const state = failed ? "已保存，未确认生效" : !config.enabled ? "已关闭" : inTun && !protectedTun ? "TUN 正在使用其原有 DNS 设置" : !savedExit ||
     (config.proxy_exit && status?.health?.exits?.[config.proxy_exit]?.status !== undefined &&
       status.health.exits[config.proxy_exit]?.status !== "Ok") ? "出口不可用，不会改走直连"
     : status?.core !== "Running" ? "已保存，未确认生效" : `代理 DNS 出口：${savedExit.label}`;
@@ -52,7 +53,7 @@ export function DnsDiversion({model, status, busy, save, describeError}: Props) 
     if (!draft || pending.current) return;
     const current = draft.proxy_exit;
     if (draft.enabled && !exits.some(e => e.value === current) &&
-      !(config.enabled && config.proxy_exit === current)) {
+      !(config.enabled && config.proxy_exit === current && (!draft.tun_fake_ip || config.tun_fake_ip))) {
       setError("请选择支持的固定节点或代理链出口"); return;
     }
     pending.current = true;
@@ -82,6 +83,9 @@ export function DnsDiversion({model, status, busy, save, describeError}: Props) 
       <div style={{display:"grid", gap:12}}>
         <Checkbox checked={draft.enabled} disabled={busy} onChange={e => change("enabled", !!e.target.checked)}>启用 DNS 分流</Checkbox>
         <Typography.Text type="secondary">普通代理端口共用这份 DNS 策略；不修改 Windows DNS，也不自动开启 TUN。保存有效策略会重启内核，现有连接将重连。</Typography.Text>
+        <Checkbox checked={draft.tun_fake_ip} disabled={busy || !draft.enabled}
+          onChange={e => change("tun_fake_ip",!!e.target.checked)}>TUN 使用 DNS 分流（Fake-IP）</Checkbox>
+        <Typography.Text type="secondary">仅在已启用的手动或应用 TUN 使用 Fake-IP 时生效；若选择「系统 DNS」，仍沿用系统 DNS。</Typography.Text>
         <label>代理 DNS 出口<Select aria-label="代理 DNS 出口" style={{width:"100%"}}
           disabled={busy || !draft.enabled} placeholder="选择固定节点或代理链出口" optionList={exits}
           value={draft.proxy_exit ?? undefined} onChange={v => change("proxy_exit",String(v))}/></label>
