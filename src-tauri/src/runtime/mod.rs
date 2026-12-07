@@ -61,6 +61,28 @@ pub enum SettingsSaveError {
     Operation(String),
 }
 
+/// Require an eligible exit when DNS protection is explicitly enabled or
+/// repointed. Do not block later edits/refreshes when that already-selected
+/// exit disappears: config generation sends those DNS lookups to REJECT.
+fn validate_dns_exit_change(old: &Model, new: &Model) -> Result<(), Vec<ValidationError>> {
+    let previous = &old.settings.dns_protection;
+    let current = &new.settings.dns_protection;
+    if !current.enabled || (previous.enabled && previous.proxy_exit == current.proxy_exit) {
+        return Ok(());
+    }
+    let eligible = current.proxy_exit.as_ref().is_some_and(|id| {
+        new.exits.iter().any(|exit| &exit.id == id && crate::model::dns::eligible_exit(new, exit))
+    });
+    if eligible {
+        Ok(())
+    } else {
+        Err(vec![ValidationError::InvalidProxy {
+            name: "DNS 分流".into(),
+            reason: "请选择受支持的单节点或多跳代理出口".into(),
+        }])
+    }
+}
+
 const READY_TIMEOUT: Duration = Duration::from_secs(5);
 const CONTROLLER_BUSY_PREFIX: &str = "控制端口";
 /// Stands in for the real secret in configs that are only checked (`mihomo -t`).
@@ -115,7 +137,7 @@ pub struct RuntimeStatus {
 pub enum CoreStopReason {
     /// `stop_core`.
     User,
-    /// An apply failed and even the empty config could not be loaded.
+    /// An apply failed; an empty reload was unsafe or also failed.
     FailClosed,
 }
 
@@ -174,9 +196,13 @@ struct Engine {
     /// Whether the supervisor restarts the core when it is not running.
     supervise: bool,
     user_tun: Option<ExitId>,
+    dns_settings_pending: bool,
 
     alloc: PortAllocator,
 }
+
+#[derive(Debug)]
+struct RestartDnsCore;
 
 /// What the samplers need without taking the engine lock.
 #[derive(Default)]
@@ -549,16 +575,14 @@ impl Inner {
         eng: &mut Engine,
         m: Model,
     ) -> Result<ApplyOutcome, Vec<ValidationError>> {
+        validate_dns_exit_change(&eng.model, &m)?;
         self.check_model(eng, &m).await?;
         // A new controller port or binary only takes effect on a fresh core.
         let (old, new) = (&eng.model.settings, &m.settings);
         let restart = eng.supervise && (old.controller_port != new.controller_port || old.core_path != new.core_path);
         self.commit_model(eng, m);
         if restart {
-            return Ok(match self.start_core(eng).await {
-                Ok(()) => self.status.lock().unwrap().last_apply.clone().unwrap_or_else(core_not_running),
-                Err(error) => ApplyOutcome::NotRunning { error },
-            });
+            return Ok(self.restart_and_outcome(eng).await);
         }
         Ok(self.apply(eng).await)
     }
@@ -571,19 +595,33 @@ impl Inner {
         let health = evaluate(m, &nics);
         let fetch = fetch_listener_ports(m, &mut eng.alloc);
         let managed = eng.core.as_ref().is_some_and(|run| run.service.is_some());
-        let generated = generate_for_capture(
-            &GenInput {
-                model: m,
-                health: &health,
-                secret: CHECK_SECRET,
-                fetch_listeners: &fetch,
-                nics: &nics,
-            },
-            TunMode::effective(m, eng.user_tun.as_ref(), managed),
-        );
-        match self.check_yaml(&m.settings, &generated.yaml).await {
+        let input = GenInput { model: m, health: &health, secret: CHECK_SECRET, fetch_listeners: &fetch, nics: &nics };
+        let mode = TunMode::effective(m, eng.user_tun.as_ref(), managed);
+        if mode != TunMode::Off && m.settings.dns_protection.enabled {
+            self.check_generated(&m.settings, &generate_for_capture(&input, TunMode::Off), managed).await?;
+        }
+        self.check_generated(&m.settings, &generate_for_capture(&input, mode), managed).await
+    }
+
+    async fn check_generated(
+        &self, settings: &Settings, generated: &crate::config_gen::Generated, managed: bool,
+    ) -> Result<(), Vec<ValidationError>> {
+        if managed && generated.protected_dns_fingerprint.is_some() {
+            // Use the same service whitelist before saving, not only after applying the model.
+            let value: serde_json::Value = serde_yaml_ng::from_str(&generated.yaml)
+                .expect("generated config is valid YAML");
+            routa_procsvc_proto::managed_config::render(value, settings.controller_port, CHECK_SECRET)
+                .map_err(|e| vec![ValidationError::CoreRejected { message: e }])?;
+        }
+        match self.check_yaml(settings, &generated.yaml).await {
             Ok(()) => Ok(()),
             Err(CheckError::Rejected(message)) => Err(vec![ValidationError::CoreRejected { message }]),
+            Err(CheckError::Unavailable(_)) if generated.protected_dns_fingerprint.is_some() => {
+                Err(vec![ValidationError::InvalidProxy {
+                    name: "DNS 分流".into(),
+                    reason: "暂时无法校验 DNS 分流，请检查内核后重试".into(),
+                }])
+            }
             Err(CheckError::Unavailable(e)) => {
                 eprintln!("runtime: config check skipped: {e}");
                 Ok(())
@@ -609,15 +647,21 @@ impl Inner {
 
     /// Stops and forgets the current core instance (no-op without one).
     async fn drop_core(&self, eng: &mut Engine) {
+        self.drop_core_inner(eng, false).await;
+    }
+
+    async fn drop_core_inner(&self, eng: &mut Engine, confirmed_stopped: bool) {
         if let Some(mut run) = eng.core.take() {
             run.log_stream.abort();
-            if let Err(e) = run.handle.stop().await {
+            if !confirmed_stopped {
+              if let Err(e) = run.handle.stop().await {
                 if run.service.is_some() {
                     // Losing the pipe can precede the service reclaiming its job.
                     eng.retiring_controller = Some((run.controller_port,run.pid));
                 } else {
                     eprintln!("runtime: stopping mihomo failed: {e}");
                 }
+              }
             }
         }
         {
@@ -733,7 +777,27 @@ impl Inner {
         if self.is_shut_down() {
             return Err(SHUT_DOWN.into());
         }
-        self.drop_core(eng).await;
+        // When either the current or the requested config protects DNS,
+        // do not replace the process until Windows confirms the old one is
+        // gone. On failure keep its handle/plan for diagnostics and retry.
+        let protected = eng.model.settings.dns_protection.enabled
+            || eng.core.as_ref().is_some_and(|run| run.applier.has_protected_dns() || run.applier.stop_pending());
+        let mut confirmed_stopped = false;
+        if protected {
+            if let Some(run) = eng.core.as_mut() {
+                if let Err(e) = crate::core::process::stop_confirmed(run.handle.as_mut()).await {
+                    let error = format!("未能停止旧内核，DNS 分流变更未生效：{e}");
+                    eprintln!("runtime: {error}");
+                    self.status.lock().unwrap().last_apply =
+                        Some(if run.applier.stop_pending() { ApplyOutcome::StopUnconfirmed { error: error.clone() } }
+                            else { ApplyOutcome::FailedKeptPrevious { error: error.clone() } });
+                    self.emit_status();
+                    return Err(error);
+                }
+                confirmed_stopped = true;
+            }
+        }
+        self.drop_core_inner(eng, confirmed_stopped).await;
         self.set_core_state(CoreState::Starting);
         let res = self.launch_core(eng).await;
         match &res {
@@ -751,7 +815,8 @@ impl Inner {
                     }
                 }
                 // A fresh core has no connections, so `uncut` here is moot.
-                self.apply_once(eng).await;
+                let applied = self.apply_once(eng).await;
+                debug_assert!(applied.is_ok(), "a fresh core cannot need a DNS restart");
             }
             Err(e) => {
                 eprintln!("runtime: {e}");
@@ -759,6 +824,15 @@ impl Inner {
             }
         }
         res
+    }
+
+    async fn restart_and_outcome(self: &Arc<Self>, eng: &mut Engine) -> ApplyOutcome {
+        match self.start_core(eng).await {
+            Ok(()) => self.status.lock().unwrap().last_apply.clone().unwrap_or_else(core_not_running),
+            Err(error) if eng.core.as_ref().is_some_and(|r| r.applier.stop_pending()) => ApplyOutcome::StopUnconfirmed { error },
+            Err(error) if eng.core.is_some() => ApplyOutcome::FailedKeptPrevious { error },
+            Err(error) => ApplyOutcome::NotRunning { error },
+        }
     }
 
     async fn launch_core(self: &Arc<Self>, eng: &mut Engine) -> Result<(), String> {
@@ -843,13 +917,14 @@ impl Inner {
     /// evaluate → generate → apply (when a core runs) → update status → emit.
     /// `None` when no core is running (health and interfaces still update).
     /// After a successful reload the Tailscale instances are prewarmed.
-    async fn apply_once(self: &Arc<Self>, eng: &mut Engine) -> Option<ApplyOutcome> {
+    async fn apply_once(self: &Arc<Self>, eng: &mut Engine) -> Result<Option<ApplyOutcome>, RestartDnsCore> {
         let nics = self.nics.list();
         let Engine {
             model,
             core,
             alloc,
             user_tun,
+            dns_settings_pending,
             ..
         } = eng;
         let health = evaluate(model, &nics);
@@ -868,6 +943,9 @@ impl Inner {
                     },
                     TunMode::effective(model, user_tun.as_ref(), run.service.is_some()),
                 );
+                if run.applier.requires_dns_restart(generated.protected_dns_fingerprint) {
+                    return Err(RestartDnsCore);
+                }
                 let plan = generated.plan.clone();
                 let CoreRun {
                     handle,
@@ -878,9 +956,7 @@ impl Inner {
                 } = run;
                 let out = applier
                     .apply(generated, model.settings.controller_port, secret, *pid, async || {
-                        if let Err(e) = handle.stop().await {
-                            eprintln!("runtime: stopping mihomo failed: {e}");
-                        }
+                        crate::core::process::stop_confirmed(handle.as_mut()).await
                     })
                     .await;
                 if !matches!(out, ApplyOutcome::Reloaded { .. }) {
@@ -923,17 +999,20 @@ impl Inner {
                         live.name_to_id.clear();
                         live.connection_nodes.clear();
                     }
-                    ApplyOutcome::FailedKeptPrevious { .. } | ApplyOutcome::NotRunning { .. } => {}
+                    ApplyOutcome::StopUnconfirmed { .. } | ApplyOutcome::FailedKeptPrevious { .. } | ApplyOutcome::NotRunning { .. } => {}
                 }
                 Some(out)
             }
             None => None,
         };
 
+        if matches!(&outcome, Some(ApplyOutcome::Reloaded { .. })) {
+            *dns_settings_pending = false;
+        }
         if let Some(ApplyOutcome::FailedCoreStopped { .. }) = &outcome {
             // The applier already stopped it; the supervisor restarts it
             // (empty config first) with backoff.
-            self.drop_core(eng).await;
+            self.drop_core_inner(eng, true).await;
             let mut st = self.status.lock().unwrap();
             set_core(&mut st, CoreState::Crashed { exit_code: None });
             // Routa stopped it on purpose (fail closed), it did not crash:
@@ -950,7 +1029,7 @@ impl Inner {
                 Some(ApplyOutcome::Reloaded { failed_listeners, .. }) => {
                     st.failed_listeners = failed_listeners.clone();
                 }
-                Some(ApplyOutcome::FailedKeptPrevious { .. }) => {}
+                Some(ApplyOutcome::StopUnconfirmed { .. } | ApplyOutcome::FailedKeptPrevious { .. }) => {}
                 _ => st.failed_listeners.clear(),
             }
             if let Some(o) = &outcome {
@@ -961,7 +1040,7 @@ impl Inner {
         if matches!(outcome, Some(ApplyOutcome::Reloaded { .. })) {
             self.prewarm_tailscales(tailscales);
         }
-        outcome
+        Ok(outcome)
     }
 
     /// mihomo recreates each Tailscale instance lazily on its first dial
@@ -987,7 +1066,7 @@ impl Inner {
     async fn apply(self: &Arc<Self>, eng: &mut Engine) -> ApplyOutcome {
         self.reset_exit_node_retries();
         match self.apply_once(eng).await {
-            Some(out) => {
+            Ok(Some(out)) => {
                 if uncut(&out) > 0 {
                     eprintln!(
                         "runtime: {} connection(s) could not be cut; restarting mihomo",
@@ -997,7 +1076,8 @@ impl Inner {
                 }
                 out
             }
-            None => core_not_running(),
+            Ok(None) => core_not_running(),
+            Err(RestartDnsCore) => self.restart_and_outcome(eng).await,
         }
     }
 
@@ -1279,6 +1359,7 @@ impl Runtime {
                 retiring_controller: None,
                 supervise: false,
                 user_tun: None,
+                dns_settings_pending: false,
                 alloc: PortAllocator::new(),
             }),
             model: Mutex::new(model),
@@ -1362,8 +1443,8 @@ impl Runtime {
         self.inner.set_core_state(CoreState::Stopped);
     }
 
-    /// Settings preferences do not belong to the core config. Persist them
-    /// without a reload; only changed core parameters take the apply path.
+    /// Persist UI-only preferences without a reload. Core parameters and
+    /// changes to the enabled DNS diversion policy take the apply path.
     /// Keep OS autostart and persistence failures observable to the caller.
     pub async fn save_settings(
         &self,
@@ -1382,12 +1463,23 @@ impl Runtime {
         let dns_changed = settings.dns_mode != eng.model.settings.dns_mode;
         let managed = eng.core.as_ref().is_some_and(|r| r.service.is_some());
         let tun_enabled = TunMode::effective(&eng.model, eng.user_tun.as_ref(), managed) != TunMode::Off;
-        let core_changed = restart_needed || (dns_changed && tun_enabled);
+        let old_settings = &eng.model.settings;
+        let was_protected = old_settings.dns_protection.enabled
+            || eng.core.as_ref().is_some_and(|run| run.applier.has_protected_dns());
+        let policy_changed = settings.dns_protection != old_settings.dns_protection
+            && (settings.dns_protection.enabled || old_settings.dns_protection.enabled);
+        let retry_policy = eng.dns_settings_pending || ((settings.dns_protection.enabled || was_protected)
+            && matches!(&self.inner.status.lock().unwrap().last_apply,
+                Some(ApplyOutcome::StopUnconfirmed { .. } | ApplyOutcome::FailedKeptPrevious { .. } | ApplyOutcome::FailedClosed { .. }
+                    | ApplyOutcome::FailedCoreStopped { .. } | ApplyOutcome::NotRunning { .. })));
+        let apply_policy = !tun_enabled && (policy_changed || retry_policy);
+        let core_changed = restart_needed || (dns_changed && tun_enabled) || apply_policy;
         let mut model = eng.model.clone();
         model.settings = settings;
         normalize(&mut model);
         validate(&model).map_err(SettingsSaveError::Validation)?;
-        if core_changed {
+        validate_dns_exit_change(&eng.model, &model).map_err(SettingsSaveError::Validation)?;
+        if core_changed || policy_changed {
             self.inner.check_model(&mut eng, &model).await.map_err(SettingsSaveError::Validation)?;
         }
         if autostart_changed {
@@ -1410,16 +1502,14 @@ impl Runtime {
         }
         *self.inner.model.lock().unwrap() = model.clone();
         eng.model = model;
+        eng.dns_settings_pending |= apply_policy;
         self.inner.sync_delay_contexts(&eng.model);
         if !core_changed {
             self.inner.emit_status();
             return Ok(ApplyOutcome::Reloaded { cut: 0, uncut: 0, failed_listeners: vec![] });
         }
-        if restart_needed && eng.supervise {
-            return Ok(match self.inner.start_core(&mut eng).await {
-                Ok(()) => self.inner.status.lock().unwrap().last_apply.clone().unwrap_or_else(core_not_running),
-                Err(error) => ApplyOutcome::NotRunning { error },
-            });
+        if (restart_needed || (apply_policy && eng.core.is_none())) && eng.supervise {
+            return Ok(self.inner.restart_and_outcome(&mut eng).await);
         }
         Ok(self.inner.apply(&mut eng).await)
     }
@@ -1588,7 +1678,11 @@ impl Runtime {
         // Listener bind errors are reported separately and do not affect the applied TUN exit.
         if !matches!(&outcome, ApplyOutcome::Reloaded { uncut: 0, .. }) {
             eng.user_tun = old;
-            let _ = self.inner.apply(&mut eng).await;
+            if eng.core.is_none() && eng.supervise && eng.model.settings.dns_protection.enabled {
+                let _ = self.inner.start_core(&mut eng).await;
+            } else {
+                let _ = self.inner.apply(&mut eng).await;
+            }
             return Err(format!("TUN 设置未能生效：{outcome:?}"));
         }
         Ok(())

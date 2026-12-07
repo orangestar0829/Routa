@@ -12,6 +12,7 @@ export function subscriptionTime(time: number | null | undefined): string {
 export function applicationProblem(outcome: ApplyOutcome | null | undefined): string | null {
   if (!outcome || "NotRunning" in outcome) return null;
   if ("Reloaded" in outcome) return outcome.Reloaded.failed_listeners.length || outcome.Reloaded.uncut ? "配置未完全生效，请检查监听端口和现有连接" : null;
+  if ("StopUnconfirmed" in outcome) return `内核停止未确认，当前配置状态不明：${outcome.StopUnconfirmed.error}`;
   if ("FailedKeptPrevious" in outcome) return `新配置未生效，仍使用原配置：${outcome.FailedKeptPrevious.error}`;
   if ("FailedClosed" in outcome) return `新配置未生效，相关代理已关闭：${outcome.FailedClosed.error}`;
   return `内核已停止：${outcome.FailedCoreStopped.error}`;

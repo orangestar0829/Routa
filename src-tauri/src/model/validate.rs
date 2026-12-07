@@ -453,6 +453,9 @@ fn validate_routing(model: &Model, errors: &mut Vec<ValidationError>) {
 pub fn validate(model: &Model) -> Result<(), Vec<ValidationError>> {
     let mut errors = Vec::new();
     validate_routing(model, &mut errors);
+    if let Some(reason) = model.settings.dns_protection.problem() {
+        errors.push(ValidationError::InvalidProxy { name: "DNS 分流".into(), reason: reason.into() });
+    }
 
     check_unique("subscription", model.subscriptions.iter().map(|s| s.name.as_str()), &mut errors);
     check_unique("exit", model.exits.iter().map(|e| e.name.as_str()), &mut errors);

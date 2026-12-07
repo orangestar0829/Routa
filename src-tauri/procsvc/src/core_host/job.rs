@@ -110,6 +110,22 @@ impl Child {
             result
         }
     }
+    /// A successful request is an acknowledgement about the original process
+    /// handle, not merely about sending TerminateJobObject.
+    pub fn stop_confirmed(&self) -> io::Result<()> {
+        // SAFETY: our original Job and process handles outlive both calls.
+        unsafe {
+            if WaitForSingleObject(self.process.as_raw_handle(), 0) == WAIT_OBJECT_0 { return Ok(()); }
+            let kill = ok(TerminateJobObject(self.job.as_raw_handle(), 1));
+            match WaitForSingleObject(self.process.as_raw_handle(), 3000) {
+                WAIT_OBJECT_0 => Ok(()),
+                windows_sys::Win32::Foundation::WAIT_TIMEOUT => Err(kill.err().unwrap_or_else(||
+                    io::Error::new(io::ErrorKind::TimedOut, "未能确认旧内核退出"))),
+                _ => Err(io::Error::last_os_error()),
+            }
+        }
+    }
+
     pub fn exit_code(&self) -> Option<u32> {
         unsafe {
             if WaitForSingleObject(self.process.as_raw_handle(), 0) != WAIT_OBJECT_0 {
@@ -123,9 +139,8 @@ impl Child {
 }
 impl Drop for Child {
     fn drop(&mut self) {
-        unsafe {
-            TerminateJobObject(self.job.as_raw_handle(), 1);
-            WaitForSingleObject(self.process.as_raw_handle(), 3000);
-        }
+        // Final process/service teardown is best effort; explicit STOP uses
+        // stop_confirmed before releasing ownership and returning a response.
+        let _ = self.stop_confirmed();
     }
 }

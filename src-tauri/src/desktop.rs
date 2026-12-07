@@ -117,7 +117,8 @@ pub(crate) fn result_ok(outcome: &ApplyOutcome) -> Result<(), String> {
                 .collect::<Vec<_>>()
                 .join("、")
         )),
-        ApplyOutcome::FailedKeptPrevious { error }
+        ApplyOutcome::StopUnconfirmed { error }
+        | ApplyOutcome::FailedKeptPrevious { error }
         | ApplyOutcome::FailedClosed { error, .. }
         | ApplyOutcome::FailedCoreStopped { error }
         | ApplyOutcome::NotRunning { error } => Err(format!("配置未能生效：{error}")),

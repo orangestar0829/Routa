@@ -3,6 +3,7 @@ mod controller;
 mod directory;
 mod job;
 mod logs;
+mod retire;
 use routa_procsvc_proto::netroute;
 
 use crate::localfile;
@@ -66,6 +67,9 @@ struct Running {
 pub(crate) struct CoreHost {
     install: PathBuf,
     live: Option<Running>,
+    retirement: retire::Retirement,
+    #[cfg(test)]
+    pub(crate) test_timeout_next_stop: bool,
     next_ticket: u64,
     last_exit: Option<u32>,
     tail: Arc<Mutex<logs::Tail>>,
@@ -111,6 +115,9 @@ impl CoreHost {
         Self {
             install,
             live: None,
+            retirement: Default::default(),
+            #[cfg(test)]
+            test_timeout_next_stop: false,
             next_ticket: 0,
             last_exit: None,
             tail: Default::default(),
@@ -185,17 +192,25 @@ impl CoreHost {
         self.last_exit = None;
         Ok(Work::Ready(endpoint))
     }
-    pub(crate) fn stop(&mut self) {
-        if let Some(r) = self.live.take() {
+    pub(crate) fn stop(&mut self) -> Result<(), String> {
+        #[cfg(test)]
+        let timeout = std::mem::take(&mut self.test_timeout_next_stop);
+        let stopped = self.retirement.take(&mut self.live, |r| {
+            #[cfg(test)]
+            if timeout { return Err(io::Error::new(io::ErrorKind::TimedOut, "模拟旧内核退出超时")); }
+            r.child.stop_confirmed()
+        }).map_err(|e| format!("旧内核停止未确认：{e}"))?;
+        if let Some(r) = stopped {
             drop(r.child);
             let _ = r.log.join();
             let _ = fs::remove_file(r.dir.join("pending.json"));
         }
+        Ok(())
     }
     pub(crate) fn refresh(&mut self) {
         if let Some(rc) = self.live.as_ref().and_then(|r| r.child.exit_code()) {
             self.last_exit = Some(rc);
-            self.stop();
+            let _ = self.stop();
         }
     }
     pub(crate) fn tun_active(&self) -> bool {
@@ -209,6 +224,11 @@ impl CoreHost {
     }
     pub(crate) fn prepare(&mut self, op: CoreRequest) -> Result<Prepared, String> {
         self.refresh();
+        // Until Windows signals the old process, neither reusing it for START
+        // nor accepting a different configuration is safe. STATE keeps its PID.
+        if self.retirement.pending && !matches!(op, CoreRequest::Stop | CoreRequest::State) {
+            return Err("旧内核仍在停止中".into());
+        }
         let work = match op {
             CoreRequest::BeginDelay {
                 proxy,
@@ -263,7 +283,7 @@ impl CoreHost {
                 return Ok(Prepared::Immediate(Response::CoreState(self.state())))
             }
             CoreRequest::Stop => {
-                self.stop();
+                self.stop()?;
                 return Ok(Prepared::Immediate(Response::CoreState(self.state())));
             }
             CoreRequest::Start { controller_port } => self.start(controller_port)?,
@@ -303,6 +323,7 @@ impl CoreHost {
         result: Result<Value, String>,
     ) -> Result<Response, String> {
         self.refresh();
+        if self.retirement.pending { return Err("旧内核仍在停止中".into()); }
         let live = self
             .live
             .as_mut()
@@ -321,14 +342,16 @@ impl CoreHost {
         });
         // 重载失败或回复丢失时无法确认内核的实际配置。保留上次提交文件并停止该内核。
         if let Err(error) = applied {
-            self.stop();
-            return Err(error);
+            return match self.stop() {
+                Ok(()) => Err(error),
+                Err(stop) => Err(format!("{error}；{stop}")),
+            };
         }
         Ok(Response::CoreState(self.state()))
     }
 }
 impl Drop for CoreHost {
     fn drop(&mut self) {
-        self.stop();
+        let _ = self.stop();
     }
 }

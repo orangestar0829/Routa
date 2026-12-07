@@ -24,6 +24,7 @@ async fn managed_core_over_real_pipe() {
     }
     .join("config.yaml");
     let server = Arc::new(Mutex::new(srv));
+    let stop_fixture = server.clone();
     let name = unique_pipe_name();
     let client = async {
         let mut c = open(&name).await;
@@ -134,6 +135,14 @@ async fn managed_core_over_real_pipe() {
         assert!(
             matches!(call(&mut c,core(Op::Logs{after:0})).await,Response::CoreData(v) if v["cursor"].as_u64().unwrap()>0 && !v.to_string().contains(doc["secret"].as_str().unwrap()))
         );
+        // A request to stop is not proof; keep the same running instance
+        // and forbid reuse/reconfiguration when Windows cannot confirm exit.
+        lock(&stop_fixture).core.test_timeout_next_stop = true;
+        assert!(matches!(call(&mut c, core(Op::Stop)).await, Response::Error(_)));
+        assert!(!process.exited());
+        assert_eq!(call(&mut c, core(Op::State)).await, running);
+        assert!(matches!(call(&mut c, start()).await, Response::Error(_)));
+        assert!(matches!(call(&mut c, core(Op::ApplyConfig { config: json!({}) })).await, Response::Error(_)));
         assert!(matches!(
             call(&mut c, core(Op::Stop)).await,
             Response::CoreState(CoreState { pid: None, .. })

@@ -174,13 +174,13 @@ impl<G: Guard, K: ConnKiller> Server<G, K> {
             Request::RetryApply(state) => self.apply_inner(state, session, true),
             Request::Core(_) => Response::Error("内核请求需要当前管理管道会话".into()),
             Request::Goodbye => {
-                session.said_goodbye = true;
                 if let Some(r) = self.routa.as_mut().filter(|r| r.session == session.id) {
+                    if let Err(error) = self.core.stop() { return Response::Error(error); }
                     r.said_goodbye = true;
-                    self.core.stop();
                     self.has_desired = false;
                     self.enforce_fallback(RoutaGone::Graceful);
                 }
+                session.said_goodbye = true;
                 Response::Ok
             }
             Request::GetStatus => Response::Status(SvcStatus {
@@ -278,7 +278,8 @@ impl<G: Guard, K: ConnKiller> Server<G, K> {
     /// Routa 离开：按 `why` 回落一次（崩溃时记录中断）。没有在场的 Routa 时什么都不做，
     /// 所以管道断开、进程退出、关机几路同时触发也只回落一次。
     pub fn routa_gone(&mut self, why: RoutaGone) {
-        self.core.stop();
+        let stopped = self.core.stop().is_ok();
+        let why = if stopped { why } else { RoutaGone::Crashed };
         if self.routa.take().is_none() {
             return;
         }
