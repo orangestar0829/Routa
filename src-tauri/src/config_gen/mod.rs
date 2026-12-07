@@ -5,6 +5,8 @@
 mod dns;
 #[cfg(test)]
 mod dns_fixtures;
+mod route_names;
+pub(crate) use route_names::{RouteName, RouteNames};
 
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -85,6 +87,7 @@ pub struct GenInput<'a> {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Generated {
+    pub(crate) route_names: RouteNames,
     pub yaml: String,
     /// Material DNS policy and actual egress, used to retire old transports and caches.
     pub protected_dns_fingerprint: Option<u64>,
@@ -623,21 +626,32 @@ fn tailscale_def(node: &ManualNode, opts: &TailscaleOpts, nics: &[NetInterface])
     manual_defaults(tailscale_iface(opts, nics).map(|i| tailscale_proxy(node, opts, i)))
 }
 
-fn manual_node_parts(model: &Model, node: &ManualNode, nics: &[NetInterface]) -> Vec<Value> {
+fn manual_node_parts(
+    model: &Model,
+    node: &ManualNode,
+    nics: &[NetInterface],
+    route_names: Option<&mut RouteNames>,
+) -> Vec<Value> {
     let name = manual_proxy_name(node);
-    match &node.kind {
-        ManualNodeKind::Proxy { raw } => manual_defaults(proxy_copy(raw, &name, None))
-            .into_iter().collect(),
-        ManualNodeKind::Tailscale(opts) => tailscale_def(node, opts, nics).into_iter().collect(),
+    let own = match &node.kind {
+        ManualNodeKind::Proxy { raw } => manual_defaults(proxy_copy(raw, &name, None)),
+        ManualNodeKind::Tailscale(opts) => tailscale_def(node, opts, nics),
         ManualNodeKind::Chain(_) => {
             let r = NodeRef::Manual { manual_id: node.id.clone() };
-            match resolve(model, &r) {
-                Some(Resolved::Chain { node, hops }) =>
-                    chain_proxies(node, &hops, &name, ChainScope::Base, None).unwrap_or_default(),
-                _ => vec![],
+            if let Some(Resolved::Chain { node, hops }) = resolve(model, &r) {
+                let proxies = chain_proxies(node, &hops, &name, ChainScope::Base, None).unwrap_or_default();
+                if let Some(route_names) = route_names {
+                    route_names.chain(&proxies, &node.name, &hops);
+                }
+                return proxies;
             }
+            return vec![];
         }
+    };
+    if let (Some(_), Some(route_names)) = (&own, route_names) {
+        route_names.node(&name, &node.name);
     }
+    own.into_iter().collect()
 }
 
 /// Proxy names (`手动/<名>`) of the Tailscale instances `generate` writes for
@@ -667,23 +681,27 @@ struct ExitParts {
     proxies: Vec<Value>,
     group: Option<Value>,
     shared: Vec<Value>,
+    route_names: RouteNames,
 }
 
 /// `None` when nothing could be emitted for the exit (treated as not Ok).
 fn exit_parts(model: &Model, exit: &Exit, h: &ExitHealth, nics: &[NetInterface], scope: ChainScope<'_>) -> Option<ExitParts> {
     let iface = h.interface.as_ref().map(|n| n.mihomo_name.as_str());
-    let parts = match &exit.kind {
+    let mut route_names = RouteNames::default();
+    let (proxies, group, shared) = match &exit.kind {
         ExitKind::Node { .. } => match h.effective_members.first().and_then(|r| resolve(model, r)) {
-            Some(Resolved::Copyable { raw, manual, .. }) => ExitParts {
-                proxies: resolved_copy(raw, manual, &exit.name, iface).into_iter().collect(),
-                group: None,
-                shared: vec![],
-            },
-            Some(Resolved::Chain { node, hops }) => ExitParts {
-                proxies: chain_proxies(node, &hops, &exit.name, scope, iface)?,
-                group: None,
-                shared: vec![],
-            },
+            Some(Resolved::Copyable { raw, manual, .. }) => {
+                let proxy = resolved_copy(raw, manual, &exit.name, iface)?;
+                if let Some(label) = h.effective_members.first().and_then(|r| route_names::node_name(model, r)) {
+                    route_names.node(&exit.name, label);
+                }
+                (vec![proxy], None, vec![])
+            }
+            Some(Resolved::Chain { node, hops }) => {
+                let proxies = chain_proxies(node, &hops, &exit.name, scope, iface)?;
+                route_names.chain(&proxies, &node.name, &hops);
+                (proxies, None, vec![])
+            }
             Some(Resolved::Tailscale { node, opts }) => {
                 let def = tailscale_def(node, opts, nics)?;
                 let group = map(vec![
@@ -691,11 +709,8 @@ fn exit_parts(model: &Model, exit: &Exit, h: &ExitHealth, nics: &[NetInterface],
                     ("type", s("select")),
                     ("proxies", Value::Sequence(vec![s(&manual_proxy_name(node))])),
                 ]);
-                ExitParts {
-                    proxies: vec![],
-                    group: Some(group),
-                    shared: vec![def],
-                }
+                route_names.route(&exit.name, &node.name);
+                (vec![], Some(group), vec![def])
             }
             None => return None,
         },
@@ -710,6 +725,9 @@ fn exit_parts(model: &Model, exit: &Exit, h: &ExitHealth, nics: &[NetInterface],
                         if let Some(p) = resolved_copy(raw, manual, &name, iface) {
                             proxies.push(p);
                             names.push(s(&name));
+                            if let Some(label) = route_names::node_name(model, r) {
+                                route_names.node(&name, label);
+                            }
                         }
                     }
                     Some(Resolved::Tailscale { node, opts }) => {
@@ -730,25 +748,32 @@ fn exit_parts(model: &Model, exit: &Exit, h: &ExitHealth, nics: &[NetInterface],
                 ("url", s(&model.settings.delay_test_url)),
                 ("interval", Value::from(interval)),
             ]);
-            ExitParts {
-                proxies,
-                group: Some(group),
-                shared,
+            if !matches!(scope, ChainScope::Rule(_)) {
+                let mut owners = model.listeners.iter().filter(|l| l.managed.is_none()).filter(|l| l.exit.as_ref() == Some(&exit.id));
+                let owner = owners.next();
+                let label = if let (Some(owner), None) = (owner, owners.next()) {
+                    format!("{} · 策略组", owner.name)
+                } else if exit.name.starts_with("__")
+                    || exit.name.strip_prefix("代理-").is_some_and(|id| uuid::Uuid::parse_str(id).is_ok())
+                {
+                    "策略组".into()
+                } else {
+                    format!("{} · 策略组", exit.name)
+                };
+                route_names.route(&exit.name, label);
             }
+            (proxies, Some(group), shared)
         }
         ExitKind::Direct => {
             let mut entries = vec![("name", s(&exit.name)), ("type", s("direct"))];
             if let Some(i) = iface {
                 entries.push(("interface-name", s(i)));
             }
-            ExitParts {
-                proxies: vec![map(entries)],
-                group: None,
-                shared: vec![],
-            }
+            route_names.terminal(&exit.name, "直连");
+            (vec![map(entries)], None, vec![])
         }
     };
-    (!parts.proxies.is_empty() || !parts.shared.is_empty()).then_some(parts)
+    (!proxies.is_empty() || !shared.is_empty()).then_some(ExitParts { proxies, group, shared, route_names })
 }
 
 /// A rule target gets its own name and copies of its proxies for each port,
@@ -776,7 +801,15 @@ fn rule_target_parts(input: &GenInput<'_>, port_exit: &Exit, alias: &str, target
         Some(Resolved::Tailscale { opts, .. }) => opts.interface == port_exit.interface,
         _ => true,
     });
-    exit_parts(input.model, &exit, &health, input.nics, ChainScope::Rule(alias))
+    let mut parts = exit_parts(input.model, &exit, &health, input.nics, ChainScope::Rule(alias))?;
+    if let ExitMember::Group { group } = target {
+        let label = match group {
+            GroupRef::Custom(id) => input.model.node_groups.iter().find(|g| &g.id == id).map(|g| g.name.as_str()),
+            GroupRef::Subscription(id) => input.model.subscriptions.iter().find(|s| &s.id == id).map(|s| s.name.as_str()),
+        };
+        parts.route_names.route(alias, label.map_or_else(|| "节点组".into(), |name| format!("{name} · 节点组")));
+    }
+    Some(parts)
 }
 
 fn hash_yaml(v: &Value) -> u64 {
@@ -816,7 +849,7 @@ pub fn delay_fingerprints(model: &Model, health: &Health, nics: &[NetInterface])
         }
     }
     for node in &model.manual_nodes {
-        let parts = manual_node_parts(model, node, nics);
+        let parts = manual_node_parts(model, node, nics, None);
         match parts.as_slice() {
             [] => {}
             [single] => record(manual_proxy_name(node), single.clone()),
@@ -892,20 +925,24 @@ pub fn generate(input: &GenInput) -> Generated {
 
 fn generate_base(input: &GenInput, mode: &TunMode) -> Generated {
     let model = input.model;
+    let mut route_names = RouteNames::builtins();
 
     // Every subscription node, for the node page's delay tests.
-    let mut proxies: Vec<Value> = model
-        .subscriptions
-        .iter()
-        .flat_map(|sub| {
-            sub.nodes
-                .iter()
-                .filter_map(move |n| proxy_copy(&n.raw, &node_proxy_name(sub, n), None))
-        })
-        .collect();
+    let mut proxies = Vec::new();
+    for sub in &model.subscriptions {
+        for node in &sub.nodes {
+            let id = node_proxy_name(sub, node);
+            if let Some(proxy) = proxy_copy(&node.raw, &id, None) {
+                route_names.node(&id, &node.name);
+                proxies.push(proxy);
+            }
+        }
+    }
     // Base copies for measurement. Each Tailscale instance is emitted once;
     // each chain emits its entire ordered set of physical hops.
-    proxies.extend(model.manual_nodes.iter().flat_map(|n| manual_node_parts(model, n, input.nics)));
+    proxies.extend(model.manual_nodes.iter().flat_map(|n|
+        manual_node_parts(model, n, input.nics, Some(&mut route_names))
+    ));
 
     let mut groups = Vec::new();
     let mut selects = Vec::new();
@@ -922,6 +959,7 @@ fn generate_base(input: &GenInput, mode: &TunMode) -> Generated {
             continue;
         };
         fingerprints.insert(exit.id.clone(), fingerprint(&parts));
+        route_names.merge(parts.route_names);
         proxies.extend(parts.proxies);
         groups.extend(parts.group);
 
@@ -990,6 +1028,8 @@ fn generate_base(input: &GenInput, mode: &TunMode) -> Generated {
             let target_alias = format!("__target_{}", l.id.0);
             groups.push(map(vec![("name", s(&target_alias)), ("type", s("select")), ("proxies", Value::Sequence(vec![s(&exit.name)]))]));
             let direct_alias = format!("__direct_{}", l.id.0);
+            route_names.wrapper(&target_alias, &exit.name);
+            route_names.terminal(&direct_alias, "直连");
             let mut direct = vec![("name", s(&direct_alias)), ("type", s("direct"))];
             if let Some(nic) = input.health.exits.get(&exit.id).and_then(|h| h.interface.as_ref()) { direct.push(("interface-name", s(&nic.mihomo_name))); }
             proxies.push(map(direct));
@@ -1030,6 +1070,7 @@ fn generate_base(input: &GenInput, mode: &TunMode) -> Generated {
                         route_is_chain = matches!(target, ExitMember::Node(node) if is_chain_ref(model, node));
                         has_chain_target |= route_is_chain;
                         effective_targets.insert(s(&route_alias), Value::from(fingerprint(&parts)));
+                        route_names.merge(parts.route_names);
                         proxies.extend(parts.proxies);
                         groups.extend(parts.group);
                         guard_unsupported_transport = true;
@@ -1184,8 +1225,12 @@ fn generate_base(input: &GenInput, mode: &TunMode) -> Generated {
     let protected_dns_fingerprint = (model.settings.dns_protection.enabled && (*mode == TunMode::Off
         || (model.settings.dns_protection.tun_fake_ip && model.settings.dns_mode == DnsMode::FakeIp)))
         .then(|| dns::install(&mut root, input, &fingerprints, mode));
+    if protected_dns_fingerprint.is_some() {
+        route_names.route(crate::model::dns::DNS_EGRESS_ALIAS, "DNS 保护");
+    }
     Generated {
         protected_dns_fingerprint,
+        route_names,
         yaml: serde_yaml_ng::to_string(&root).expect("routing config"),
         plan: EffectivePlan { tun_mode: TunMode::Off, listeners: plan, tun_rules: BTreeMap::new() },
         selects,
@@ -1266,6 +1311,7 @@ pub fn generate_for_capture(input: &GenInput, mode: TunMode) -> Generated {
             if let (Some(nic), Some(Resolved::Chain { node, hops })) = (iface, resolve(input.model, reference)) {
                 if let Some(parts) = chain_proxies(node, &hops, alias, ChainScope::Rule(alias), nic) {
                     let fp = hash_yaml(&Value::Sequence(parts.clone()));
+                    generated.route_names.chain(&parts, &node.name, &hops);
                     root["proxies"].as_sequence_mut().unwrap().extend(parts);
                     app_chains.insert(alias.to_owned());
                     return (alias.into(), fp);
@@ -1295,6 +1341,19 @@ pub fn generate_for_capture(input: &GenInput, mode: TunMode) -> Generated {
             None => None,
         };
         let rejected = definition.is_none();
+        if rejected {
+            generated.route_names.alias(alias, "REJECT");
+        } else if let (Some(RuleTarget::Node(node)), Some((key, ..))) = (&rule.target, &definition) {
+            if let Some(label) = route_names::node_name(input.model, node) {
+                if *key == "proxies" {
+                    generated.route_names.node(alias, label);
+                } else {
+                    generated.route_names.route(alias, label);
+                }
+            }
+        } else if matches!(rule.target, Some(RuleTarget::Direct)) {
+            generated.route_names.terminal(alias, "直连");
+        }
         let (key, def, shared) =
             definition.unwrap_or_else(|| ("proxy-groups", group(alias, "REJECT"), None));
         let fp = hash_yaml(&Value::Sequence(vec![
@@ -1330,6 +1389,7 @@ pub fn generate_for_capture(input: &GenInput, mode: TunMode) -> Generated {
     }
     rules.extend(tun_plan.rules.iter().map(|r| s(r)));
     if let Some(id) = tun_exit {
+        generated.route_names.wrapper("__routa_tun__", target);
         root["proxy-groups"]
             .as_sequence_mut()
             .unwrap()
@@ -1779,6 +1839,13 @@ mod tests {
         assert_eq!(group["type"], "fallback");
         assert_eq!(group["proxies"].as_sequence().unwrap().len(), 2);
         assert_eq!(cfg["listeners"][1]["proxy"], "出口B");
+        assert_eq!(out.route_names.get("__rule_target_la_0").unwrap().label(), "HK 01");
+        assert_eq!(out.route_names.get("__rule_target_la_1"), Some(&RouteName::Route("机场 · 节点组".into())));
+        for member in group["proxies"].as_sequence().unwrap() {
+            assert!(matches!(out.route_names.get(member.as_str().unwrap()), Some(RouteName::Node { .. })));
+        }
+        assert_eq!(out.route_names.get("__target_la"), Some(&RouteName::Route("HK 01".into())));
+        assert_eq!(out.route_names.get("__direct_la"), Some(&RouteName::Terminal("直连".into())));
 
         // A selected node changing underneath an unchanged rule must cut only
         // connections on that listener (not other listeners with no dependency).
@@ -1933,7 +2000,9 @@ mod tests {
             fetch_listeners: &[],
             nics: &adapters,
         };
-        let enabled = parse(&generate_for_capture(&input, TunMode::User(m.exits[0].id.clone())).yaml);
+        let enabled_config = generate_for_capture(&input, TunMode::User(m.exits[0].id.clone()));
+        assert_eq!(enabled_config.route_names.get("__routa_tun__"), Some(&RouteName::Route("HK 01".into())));
+        let enabled = parse(&enabled_config.yaml);
         assert_eq!(enabled["tun"]["enable"], true);
         assert_eq!(enabled["rules"].as_sequence().unwrap().last().unwrap(), "MATCH,__routa_tun__");
         let alias = enabled["proxy-groups"]
@@ -1943,7 +2012,9 @@ mod tests {
             .find(|g| g["name"] == "__routa_tun__")
             .unwrap();
         assert_eq!(alias["proxies"][0], "出口,包含逗号");
-        let missing = parse(&generate_for_capture(&input, TunMode::User(ExitId("missing".into()))).yaml);
+        let missing_config = generate_for_capture(&input, TunMode::User(ExitId("missing".into())));
+        assert_eq!(missing_config.route_names.get("__routa_tun__"), Some(&RouteName::Route("阻断".into())));
+        let missing = parse(&missing_config.yaml);
         let alias = missing["proxy-groups"]
             .as_sequence()
             .unwrap()
@@ -2470,7 +2541,20 @@ mod tests {
                     assert!(name.starts_with("__chain_hop"));
                     assert!(private_names.insert(name.to_owned()), "scope collision: {name}");
                 }
-                let expected = resolve_chain_hop(&m, &hops[i]).unwrap().raw;
+                let expected_hop = resolve_chain_hop(&m, &hops[i]).unwrap();
+                let route_id = p["name"].as_str().unwrap();
+                let Some(RouteName::Node { name, path }) = generated.route_names.get(route_id) else {
+                    panic!("missing exact display metadata for {route_id}")
+                };
+                assert_eq!(name, expected_hop.name);
+                if i + 1 == MAX_CHAIN_HOPS {
+                    let expected_path = hops.iter().map(|hop| resolve_chain_hop(&m, hop).unwrap().name)
+                        .collect::<Vec<_>>().join(" → ");
+                    assert_eq!(path.as_deref(), Some(format!("两跳 · 代理链：{expected_path}").as_str()));
+                } else {
+                    assert!(path.is_none());
+                }
+                let expected = expected_hop.raw;
                 assert_eq!(p["server"].as_str(), expected["server"].as_str());
                 assert_eq!(p["port"].as_u64(), expected["port"].as_u64());
                 assert_eq!(p["interface-name"].as_str(), if i == 0 { nic } else { None });

@@ -422,6 +422,7 @@ mod tests {
 
     fn generated(yaml: &str, plan: EffectivePlan) -> Generated {
         Generated {
+            route_names: Default::default(),
             yaml: yaml.into(),
             plan,
             selects: vec![],

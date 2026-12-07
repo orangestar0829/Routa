@@ -104,3 +104,19 @@ describe("ConnectionsPage filtered close behavior", () => {
     expect(mockInvoke).not.toHaveBeenCalledWith("close_connection", { id: "c3" });
   });
 });
+
+it("resolves display labels without substituting an internal alias for an unknown leaf", async () => {
+  vi.mocked(commands.getStatus).mockResolvedValue({ core: "Running" } as RuntimeStatus);
+  mockInvoke.mockResolvedValue([
+    { ...CONNS[0], node: "落地 [香港]/家宽", route: "家用代理链：入口 → 落地 [香港]/家宽", raw_path: ["__hop"] },
+    { ...CONNS[1], node: "", route: "海外 · 策略组", raw_path: ["__wrapper"] },
+    { ...CONNS[2], node: "", raw_path: ["__unknown"] },
+  ]);
+  renderPage();
+  expect(await screen.findByText("落地 [香港]/家宽")).toHaveAttribute("title", "家用代理链：入口 → 落地 [香港]/家宽");
+  expect(screen.getByText("海外 · 策略组")).toBeVisible();
+  expect(screen.getByText("节点未确认")).toBeVisible();
+  expect(screen.queryByText(/__hop|__wrapper|__unknown/)).not.toBeInTheDocument();
+  fireEvent.change(screen.getByPlaceholderText(/搜索目标/), { target: { value: "家用代理链" } });
+  await waitFor(() => expect(screen.getByText("1 / 3 个连接")).toBeInTheDocument());
+});

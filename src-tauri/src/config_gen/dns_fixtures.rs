@@ -206,6 +206,7 @@ fn protected_dns_fixture_snapshot_and_optional_export() {
         let config = generated(model, None);
         let root = parse(&config.yaml);
         assert!(config.protected_dns_fingerprint.is_some(), "{file}");
+        assert_eq!(config.route_names.get(DNS_ALIAS), Some(&super::RouteName::Route("DNS 保护".into())));
         assert_dns_snapshot(&root, is_geosite);
         let alias = outbound(&root, "proxy-groups", DNS_ALIAS).expect("alias must never be absent");
         assert_eq!(alias["type"], "select");
@@ -241,6 +242,7 @@ fn protected_dns_fixture_snapshot_and_optional_export() {
     fake.settings.dns_protection.direct_suffixes.extend(["TrUsTeD.LaN".into(), "printer".into()]);
     let ordinary = generated(&fake, None);
     let legacy = generated(&fake, Some(&capture));
+    assert!(legacy.route_names.get(DNS_ALIAS).is_none());
     fake.settings.dns_protection.tun_fake_ip = true;
     assert_eq!(ordinary, generated(&fake, None), "arming Fake-IP must not affect proxy ports");
     let mut missing = fake.clone();
@@ -250,6 +252,7 @@ fn protected_dns_fixture_snapshot_and_optional_export() {
         let root = parse(&generated.yaml);
         let dns = &root["dns"];
         assert!(generated.protected_dns_fingerprint.is_some());
+        assert_eq!(generated.route_names.get(DNS_ALIAS), Some(&super::RouteName::Route("DNS 保护".into())));
         assert_ne!(ordinary.protected_dns_fingerprint, generated.protected_dns_fingerprint);
         let legacy = parse(&legacy.yaml);
         for field in ["tun", "rules", "sub-rules", "listeners", "auto-detect-interface"] {

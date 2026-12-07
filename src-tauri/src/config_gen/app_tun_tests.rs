@@ -61,6 +61,9 @@ fn automatic_tun_tracks_enabled_rules_and_resolved_interfaces() {
     assert!(m.listeners.is_empty());
     let gen = managed(&m, std::slice::from_ref(&nic));
     assert_eq!(gen.plan.tun_mode, TunMode::Auto);
+    let (routes, leaves) = gen.route_names.logs();
+    assert_eq!(leaves.get("__app_name").map(String::as_str), Some("name"));
+    assert!(!routes.contains_key("__routa_tun__"), "auto mode emits no manual TUN wrapper");
     let exit = ExitId("user-exit".into());
     assert_eq!(TunMode::effective(&m, Some(&exit), false), TunMode::Off);
     assert_eq!(TunMode::effective(&m, Some(&exit), true), TunMode::User(exit));
@@ -97,6 +100,7 @@ fn automatic_tun_tracks_enabled_rules_and_resolved_interfaces() {
         .all(|r| r.target == "REJECT"));
     let config: Value = serde_yaml_ng::from_str(&unavailable.yaml).unwrap();
     for alias in ["__app_path", "__app_name"] {
+        assert_eq!(unavailable.route_names.get(alias), Some(&RouteName::Terminal("阻断".into())));
         let g = config["proxy-groups"]
             .as_sequence()
             .unwrap()
@@ -112,6 +116,7 @@ fn automatic_tun_tracks_enabled_rules_and_resolved_interfaces() {
     let config: Value = serde_yaml_ng::from_str(&disabled.yaml).unwrap();
     assert!(config.get("tun").is_none());
     assert!(disabled.plan.tun_rules.is_empty());
+    assert!(disabled.route_names.get("__app_name").is_none());
 }
 
 #[test]
@@ -477,6 +482,10 @@ fn app_chain_keeps_nic_and_order_without_rerouting_other_udp() {
         ipv6: vec![], mihomo_name: "Ethernet".into(),
     };
     let yaml = |m: &Model| -> Value { serde_yaml_ng::from_str(&managed(m, std::slice::from_ref(&nic)).yaml).unwrap() };
+    let labelled = managed(&m, std::slice::from_ref(&nic));
+    assert_eq!(labelled.route_names.get("__app_name"), Some(&RouteName::Node {
+        name: "path".into(), path: Some("ordered · 代理链：name → path".into()),
+    }));
     let y = yaml(&m);
     let proxy = |name: &str| y["proxies"].as_sequence().unwrap().iter().find(|p| p["name"] == name).unwrap();
     let target = proxy("__app_name");
@@ -490,6 +499,8 @@ fn app_chain_keeps_nic_and_order_without_rerouting_other_udp() {
     ]));
     assert!(routa_procsvc_proto::managed_config::render(serde_json::to_value(&y).unwrap(),9090,"test").is_ok());
     m.manual_nodes.remove(1);
+    let labelled = managed(&m, std::slice::from_ref(&nic));
+    assert_eq!(labelled.route_names.get("__app_name"), Some(&RouteName::Terminal("阻断".into())));
     let y = yaml(&m);
     let group = y["proxy-groups"].as_sequence().unwrap().iter().find(|g| g["name"] == "__app_name").unwrap();
     assert_eq!(group["proxies"][0], "REJECT");

@@ -7,6 +7,7 @@ import type {
   CaptureMode,
   ProxyMode,
   ConnectionInfo,
+  CoreLogSnapshot,
 } from "../bindings";
 export type {
   DesktopState,
@@ -33,7 +34,7 @@ export const desktopApi = {
   connections: () => invoke<ConnectionInfo[]>("get_connection_details"),
   closeConnection: (id: string) => invoke<void>("close_connection", { id }),
   closeAllConnections: () => invoke<void>("close_all_connections"),
-  logs: () => invoke<string>("read_core_log"),
+  logs: () => invoke<CoreLogSnapshot>("read_core_log"),
 };
 export function useDesktopState() {
   return useQuery({
