@@ -191,7 +191,7 @@ fn node_display_name(model: &Model, r: &NodeRef) -> String {
 fn proxy_name_of(model: &Model, r: &NodeRef) -> Option<String> {
     match resolve::resolve(model, r)? {
         Resolved::Copyable { base_name, .. } => Some(base_name),
-        Resolved::Tailscale { node, .. } => Some(resolve::manual_proxy_name(node)),
+        Resolved::Tailscale { node, .. } | Resolved::Chain { node, .. } => Some(resolve::manual_proxy_name(node)),
     }
 }
 

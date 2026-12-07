@@ -301,7 +301,7 @@ export function SchemeGlowGrid({
               label: isTs ? "登录与出口设置" : "编辑节点",
               dividerBefore: true,
               onClick: () =>
-                isTs ? callbacks.onEditTailscale(n.manual!) : callbacks.onEditManual(n.manual!),
+                isTs ? callbacks.onEditTailscale(n.manual!) : "Chain" in n.manual!.kind ? callbacks.onEditChain(n.manual!) : callbacks.onEditManual(n.manual!),
             },
             {
               label: "删除节点",
