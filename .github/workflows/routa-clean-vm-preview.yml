@@ -1,0 +1,80 @@
+name: Routa Windows preview (clean VM only)
+
+on:
+  push:
+    branches: ['verify/routa-v091-preview-e3cca27']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Build the tested Routa head for an isolated VM
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: e3cca271d48ef2c3bda69ad1c5d2205cbfc7b049
+          persist-credentials: false
+      - name: Check exact source revision
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne 'e3cca271d48ef2c3bda69ad1c5d2205cbfc7b049') { throw 'Unexpected source commit.' }
+          if ((git rev-parse 'HEAD^{tree}').Trim() -ne '2696b7dda1d9031279dc20456b01f94850e976d5') { throw 'Unexpected source tree.' }
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: '10'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          workspaces: src-tauri -> target
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Fetch and verify the pinned mihomo core
+        run: pnpm fetch-mihomo
+      - name: Build the process-routing service
+        run: pnpm build-procsvc --locked
+      - name: Build artifact regression tests
+        run: node --test scripts/build-artifacts.test.mjs scripts/updater-manifest.test.mjs
+      - name: Build Windows installer
+        run: ./node_modules/.bin/tauri.cmd build --bundles nsis -- --locked
+      - name: Verify installed payload and build fingerprints
+        run: node scripts/verify-installer.mjs
+      - name: Record commit and installer checksum for clean VM testing
+        run: |
+          $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'src-tauri/target' }
+          $files = @(Get-ChildItem -LiteralPath (Join-Path $target 'release/bundle/nsis') -File -Filter '*-setup.exe')
+          if ($files.Count -ne 1) { throw 'Expected exactly one verified NSIS installer.' }
+          $out = New-Item -ItemType Directory -Path 'routa-clean-vm-preview'
+          $installer = Join-Path $out.FullName 'Routa-VM-ONLY-e3cca27-setup.exe'
+          Copy-Item -LiteralPath $files[0].FullName -Destination $installer
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          $line = "$hash  Routa-VM-ONLY-e3cca27-setup.exe"
+          Set-Content -Encoding ascii -LiteralPath (Join-Path $out.FullName 'SHA256SUMS.txt') -Value $line
+          @(
+            'Routa v0.9.1 development preview for a disposable, clean Windows VM only.'
+            'Do not install this on your working PC or over an existing Routa installation.'
+            'This is a regular unsigned NSIS build. It does NOT isolate its installation, service name, or configuration from existing Routa.'
+            'Do not mount or copy your production Routa configuration or credentials into the VM.'
+            'Source commit: e3cca271d48ef2c3bda69ad1c5d2205cbfc7b049'
+            'Source tree: 2696b7dda1d9031279dc20456b01f94850e976d5'
+            'No GitHub Release. Not validated for physical TUN capture.'
+          ) | Set-Content -Encoding utf8 -LiteralPath (Join-Path $out.FullName 'READ-ME-FIRST.txt')
+          Write-Output $line
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "```text`n$line`n```"
+      - name: Upload clean-VM-only test package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: Routa-Windows-CLEAN-VM-ONLY-e3cca27
+          path: routa-clean-vm-preview/
+          if-no-files-found: error
+          retention-days: 14
