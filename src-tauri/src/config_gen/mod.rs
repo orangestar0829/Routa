@@ -887,10 +887,10 @@ pub fn nodes_check_config(controller_port: u16, secret: &str, sub: &Subscription
 }
 
 pub fn generate(input: &GenInput) -> Generated {
-    generate_base(input, true)
+    generate_base(input, &TunMode::Off)
 }
 
-fn generate_base(input: &GenInput, ordinary: bool) -> Generated {
+fn generate_base(input: &GenInput, mode: &TunMode) -> Generated {
     let model = input.model;
 
     // Every subscription node, for the node page's delay tests.
@@ -1181,8 +1181,9 @@ fn generate_base(input: &GenInput, ordinary: bool) -> Generated {
             (s(&name), provider_config[name.as_str()].clone())
         }).collect());
     }
-    let protected_dns_fingerprint = (ordinary && model.settings.dns_protection.enabled)
-        .then(|| dns::install(&mut root, model, &fingerprints));
+    let protected_dns_fingerprint = (model.settings.dns_protection.enabled && (*mode == TunMode::Off
+        || (model.settings.dns_protection.tun_fake_ip && model.settings.dns_mode == DnsMode::FakeIp)))
+        .then(|| dns::install(&mut root, input, &fingerprints, mode));
     Generated {
         protected_dns_fingerprint,
         yaml: serde_yaml_ng::to_string(&root).expect("routing config"),
@@ -1221,7 +1222,7 @@ pub const FAKE_IP_NAMESERVERS: [&str; 4] = [
 ];
 
 pub fn generate_for_capture(input: &GenInput, mode: TunMode) -> Generated {
-    let mut generated = generate_base(input, mode == TunMode::Off);
+    let mut generated = generate_base(input, &mode);
     let tun_exit = match &mode {
         TunMode::Off => return generated,
         TunMode::Auto => None,
@@ -1385,6 +1386,7 @@ pub fn generate_for_capture(input: &GenInput, mode: TunMode) -> Generated {
             Value::Sequence(vec![s("any:53"), s("tcp://any:53")]),
         ),
     ]);
+    if generated.protected_dns_fingerprint.is_none() {
     root["dns"] = match input.model.settings.dns_mode {
         DnsMode::System => map(vec![
             ("enable", Value::Bool(true)),
@@ -1421,6 +1423,7 @@ pub fn generate_for_capture(input: &GenInput, mode: TunMode) -> Generated {
             ),
         ]),
     };
+    }
     generated.yaml = serde_yaml_ng::to_string(&root).expect("capture yaml");
     generated
 }

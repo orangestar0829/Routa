@@ -249,7 +249,7 @@ const DNS_ALIAS: &str = "__routa_dns__";
 fn protected_dns(dns: &Value, root: &Object) -> Result<()> {
     use crate::dns_endpoints::{doh, ip_port, valid_suffix};
     let obj = object(dns)?;
-    keys(obj, "enable enhanced-mode ipv6 use-hosts use-system-hosts prefer-h3 respect-rules nameserver default-nameserver proxy-server-nameserver fallback nameserver-policy")?;
+    keys(obj, "enable enhanced-mode ipv6 use-hosts use-system-hosts prefer-h3 respect-rules nameserver default-nameserver proxy-server-nameserver fallback nameserver-policy fake-ip-range fake-ip-ttl fake-ip-filter-mode fake-ip-filter")?;
     let endpoint = |v: &Value, accepts: &dyn Fn(&str) -> bool| -> Result<()> {
         let list = rows(v)?;
         if list.len() != 1 || !accepts(string(&list[0])?) { return Err("无效的受保护 DNS 地址".into()); }
@@ -257,9 +257,27 @@ fn protected_dns(dns: &Value, root: &Object) -> Result<()> {
     };
     let direct = |s: &str| ip_port(s) || doh(s);
     let via_proxy = |s: &str| s.strip_suffix("#__routa_dns__").is_some_and(doh);
-    if dns["enable"] != true || dns["ipv6"] != true || dns["enhanced-mode"] != "redir-host"
-        || ["use-hosts", "use-system-hosts", "respect-rules", "prefer-h3"].iter().any(|k| dns[*k] != false)
+    let fake = dns["enhanced-mode"] == "fake-ip";
+    if (!fake && dns["enhanced-mode"] != "redir-host") || dns["enable"] != true || dns["ipv6"] != true
+        || dns["use-hosts"] != fake || ["use-system-hosts", "respect-rules", "prefer-h3"].iter().any(|k| dns[*k] != false)
         || !rows(&dns["fallback"])?.is_empty() { return Err("无效的受保护 DNS 配置".into()); }
+    if fake {
+        if !root.contains_key("tun") || dns["fake-ip-ttl"] != 1 || dns["fake-ip-range"] != "198.18.0.1/16" ||
+            root.get("hosts") != Some(&json!({"+.localhost":["127.0.0.1","::1"]})) {
+            return Err("无效的 DNS Fake-IP 接管".into());
+        }
+        let filters = rows(&dns["fake-ip-filter"])?;
+        if filters.len() > 8192 || !(dns["fake-ip-filter-mode"] == "blacklist" ||
+            (dns["fake-ip-filter-mode"] == "whitelist" && filters.is_empty())) { return Err("无效的 Fake-IP 过滤配置".into()); }
+        for entry in filters {
+            let name = string(entry)?;
+            if name != "*" && name != "geosite:cn" && !valid_suffix(name.strip_prefix("+.").unwrap_or(name)) {
+                return Err("无效的 Fake-IP 过滤域名".into());
+            }
+        }
+    } else if obj.keys().any(|k| k.starts_with("fake-ip-")) {
+        return Err("普通 DNS 策略不接受 Fake-IP 字段".into());
+    }
     let groups = root.get("proxy-groups").and_then(Value::as_array).ok_or("缺少 DNS 专用出口")?;
     let mut aliases = groups.iter().filter(|g| g["name"] == DNS_ALIAS);
     let alias = aliases.next().ok_or("缺少 DNS 专用出口")?;
@@ -280,10 +298,10 @@ fn protected_dns(dns: &Value, root: &Object) -> Result<()> {
     endpoint(&dns["proxy-server-nameserver"], &|s| direct(s) || s == "rcode://refused")?;
     if let Some(policy) = obj.get("nameserver-policy") {
         let policy = object(policy)?;
-        if policy.len() > 257 { return Err("DNS 规则过多".into()); }
+        if policy.len() > 264 { return Err("DNS 规则过多".into()); }
         for (k, v) in policy {
-            if k != "geosite:cn" && !k.strip_prefix("+.").is_some_and(valid_suffix) { return Err("无效的 DNS 分流域名".into()); }
-            endpoint(v, &direct)?;
+            if !(fake && k == "*") && k != "geosite:cn" && !k.strip_prefix("+.").is_some_and(valid_suffix) { return Err("无效的 DNS 分流域名".into()); }
+            endpoint(v, &|s| direct(s) || (fake && s == "rcode://refused"))?;
         }
     }
     Ok(())
@@ -358,7 +376,7 @@ fn listener(v: &Value, controller_port: u16) -> Result<()> {
 }
 pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
     let o = object(&config)?;
-    keys(o,"mode ipv6 log-level find-process-mode unified-delay allow-lan external-controller secret profile proxies proxy-groups listeners rules sub-rules rule-providers auto-detect-interface tun dns")?;
+    keys(o,"mode ipv6 log-level find-process-mode unified-delay allow-lan external-controller secret profile proxies proxy-groups listeners rules sub-rules rule-providers auto-detect-interface tun dns hosts")?;
     scalars(
         o,
         &[
@@ -371,6 +389,7 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
             "rule-providers",
             "tun",
             "dns",
+            "hosts",
         ],
     )?;
     if o.get("ipv6").is_some_and(|v| !v.is_boolean()) {
@@ -458,6 +477,10 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
                 }
             }
         }
+    }
+    if o.contains_key("hosts") && !(config["dns"]["enhanced-mode"] == "fake-ip" &&
+        config["dns"].get("default-nameserver").is_some() && config["hosts"] == json!({"+.localhost":["127.0.0.1","::1"]})) {
+        return Err("仅允许 Fake-IP 策略的固定 localhost 映射".into());
     }
     if let Some(dns) = o.get("dns") {
         let m = object(dns)?;
