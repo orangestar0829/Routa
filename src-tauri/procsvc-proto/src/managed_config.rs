@@ -244,6 +244,51 @@ fn rule_providers(v: &Value) -> Result<()> {
     Ok(())
 }
 
+const DNS_ALIAS: &str = "__routa_dns__";
+
+fn protected_dns(dns: &Value, root: &Object) -> Result<()> {
+    use crate::dns_endpoints::{doh, ip_port, valid_suffix};
+    let obj = object(dns)?;
+    keys(obj, "enable enhanced-mode ipv6 use-hosts use-system-hosts prefer-h3 respect-rules nameserver default-nameserver proxy-server-nameserver fallback nameserver-policy")?;
+    let endpoint = |v: &Value, accepts: &dyn Fn(&str) -> bool| -> Result<()> {
+        let list = rows(v)?;
+        if list.len() != 1 || !accepts(string(&list[0])?) { return Err("无效的受保护 DNS 地址".into()); }
+        Ok(())
+    };
+    let direct = |s: &str| ip_port(s) || doh(s);
+    let via_proxy = |s: &str| s.strip_suffix("#__routa_dns__").is_some_and(doh);
+    if dns["enable"] != true || dns["ipv6"] != true || dns["enhanced-mode"] != "redir-host"
+        || ["use-hosts", "use-system-hosts", "respect-rules", "prefer-h3"].iter().any(|k| dns[*k] != false)
+        || !rows(&dns["fallback"])?.is_empty() { return Err("无效的受保护 DNS 配置".into()); }
+    let groups = root.get("proxy-groups").and_then(Value::as_array).ok_or("缺少 DNS 专用出口")?;
+    let mut aliases = groups.iter().filter(|g| g["name"] == DNS_ALIAS);
+    let alias = aliases.next().ok_or("缺少 DNS 专用出口")?;
+    let target = string(&alias["proxies"][0])?;
+    let proxies = root.get("proxies").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]);
+    // The fixed relay is either REJECT or one concrete transport proxy.
+    // Never accept DIRECT, a fallback/group, or a name shadowing the relay.
+    if aliases.next().is_some() || proxies.iter().any(|p| p["name"] == DNS_ALIAS) ||
+        (target != "REJECT" && (matches!(target,"DIRECT" | "GLOBAL" | "PASS" | "COMPATIBLE" | "REJECT-DROP")
+            || groups.iter().any(|g| g["name"] == target)
+            || proxies.iter().filter(|p| p["name"] == target).count() != 1
+            || !proxies.iter().any(|p| p["name"] == target &&
+                !matches!(p["type"].as_str(), None | Some("direct" | "tailscale"))))) {
+        return Err("无效的 DNS 专用出口目标".into());
+    }
+    endpoint(&dns["nameserver"], &|s| via_proxy(s) || s == "rcode://refused")?;
+    endpoint(&dns["default-nameserver"], &|s| direct(s) || s == "https://127.0.0.1/dns-query#__routa_dns__")?;
+    endpoint(&dns["proxy-server-nameserver"], &|s| direct(s) || s == "rcode://refused")?;
+    if let Some(policy) = obj.get("nameserver-policy") {
+        let policy = object(policy)?;
+        if policy.len() > 257 { return Err("DNS 规则过多".into()); }
+        for (k, v) in policy {
+            if k != "geosite:cn" && !k.strip_prefix("+.").is_some_and(valid_suffix) { return Err("无效的 DNS 分流域名".into()); }
+            endpoint(v, &direct)?;
+        }
+    }
+    Ok(())
+}
+
 fn chain_udp_table(name: &str) -> bool {
     name == "__app_chain_udp" || ["__udp_port_", "__udp_aux_"].iter().any(|p| {
         name.strip_prefix(p).is_some_and(|id| !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-')))
@@ -357,7 +402,15 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
     if let Some(v) = o.get("proxy-groups") {
         for g in rows(v)? {
             let m = object(g)?;
-            keys(m, "name type proxies url interval")?;
+            if g["name"] == DNS_ALIAS {
+                keys(m, "name type proxies empty-fallback hidden")?;
+                if g["type"] != "select" || g["empty-fallback"] != "REJECT" || g["hidden"] != true
+                    || rows(&g["proxies"])?.len() != 1 || string(&g["proxies"][0])?.is_empty() {
+                    return Err("无效的 DNS 专用出口".into());
+                }
+            } else {
+                keys(m, "name type proxies url interval")?;
+            }
             scalars(m, &["proxies"])?;
             if !matches!(
                 string(&g["type"])?,
@@ -408,24 +461,28 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
     }
     if let Some(dns) = o.get("dns") {
         let m = object(dns)?;
-        keys(
-            m,
-            "enable enhanced-mode fake-ip-range fake-ip-filter-mode fake-ip-filter nameserver ipv6",
-        )?;
-        scalars(m, &["nameserver", "fake-ip-filter"])?;
-        if let Some(v) = m.get("nameserver") {
-            for x in rows(v)? {
-                let x = string(x)?;
-                if x != "system"
-                    && x.parse::<IpAddr>().is_err()
-                    && !(x.starts_with("https://") && web_url(x))
-                {
-                    return Err("不支持的 DNS 地址".into());
+        if m.contains_key("default-nameserver") {
+            protected_dns(dns, o)?;
+        } else {
+            keys(
+                m,
+                "enable enhanced-mode fake-ip-range fake-ip-filter-mode fake-ip-filter nameserver ipv6",
+            )?;
+            scalars(m, &["nameserver", "fake-ip-filter"])?;
+            if let Some(v) = m.get("nameserver") {
+                for x in rows(v)? {
+                    let x = string(x)?;
+                    if x != "system"
+                        && x.parse::<IpAddr>().is_err()
+                        && !(x.starts_with("https://") && web_url(x))
+                    {
+                        return Err("不支持的 DNS 地址".into());
+                    }
                 }
             }
-        }
-        if let Some(v) = m.get("fake-ip-filter") {
-            rules(v, None, None)?;
+            if let Some(v) = m.get("fake-ip-filter") {
+                rules(v, None, None)?;
+            }
         }
     }
     config["external-controller"] = json!(format!("127.0.0.1:{port}"));
@@ -441,6 +498,33 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn protected_example() -> Value {
+        json!({"mode":"rule","rules":["MATCH,REJECT"],
+            "proxy-groups":[{"name":DNS_ALIAS,"type":"select","proxies":["REJECT"],"hidden":true,"empty-fallback":"REJECT"}],
+            "dns":{"enable":true,"enhanced-mode":"redir-host","ipv6":true,"use-hosts":false,"use-system-hosts":false,
+                "respect-rules":false,"prefer-h3":false,"fallback":[],
+                "nameserver":["https://1.1.1.1/dns-query#__routa_dns__"],"default-nameserver":["223.5.5.5"],
+                "proxy-server-nameserver":["223.5.5.5"],"nameserver-policy":{"+.company.test":["223.5.5.5"]}}})
+    }
+    #[test]
+    fn protected_ordinary_dns_fields_are_typed_and_limited() {
+        let base = protected_example();
+        assert!(render(base.clone(),9090,"s").is_ok());
+        for (field,v) in [
+            ("fallback", json!(["system"])), ("use-system-hosts",json!(true)), ("listen",json!(":53")),
+            ("nameserver",json!(["https://1.1.1.1/dns-query#DIRECT"])), ("default-nameserver",json!(["system"])),
+            ("nameserver-policy",json!({"invalid rule":["system"]})),
+        ] {
+            let mut cfg=base.clone(); cfg["dns"][field]=v;
+            assert!(render(cfg,9090,"s").is_err(), "{field}");
+        }
+        for target in ["DIRECT", "not-found", DNS_ALIAS] {
+            let mut cfg=base.clone(); cfg["proxy-groups"][0]["proxies"]=json!([target]);
+            assert!(render(cfg,9090,"s").is_err());
+        }
+        let mut missing=base.clone(); missing["proxy-groups"]=json!([]);
+        assert!(render(missing,9090,"s").is_err());
+    }
     #[test]
     fn accepts_managed_dual_stack_app_routing() {
         let config = json!({

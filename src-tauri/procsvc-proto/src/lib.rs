@@ -1,13 +1,14 @@
 //! Routa 与进程分流服务（RoutaProcSvc）之间命名管道协议：消息类型与分帧。
 
 pub mod managed_config;
+pub mod dns_endpoints;
 #[cfg(windows)]
 pub mod netroute;
 
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
 // v14 recognizes the TCP-only listener and bounded UDP rules used for proxy chains.
-pub const PROTO_VERSION: u32 = 14;
+pub const PROTO_VERSION: u32 = 15;
 pub const PIPE_NAME: &str = r"\\.\pipe\RoutaProcSvc";
 pub const SERVICE_NAME: &str = "RoutaProcSvc";
 /// 应用分流中允许绕过 TUN 的局域网、链路本地、组播和有限广播目的地址。
@@ -393,7 +394,7 @@ mod tests {
 
         let ds = serde_json::to_string(&DesiredState { rules: vec![], routa_pid: 1 }).unwrap();
         assert!(!ds.contains("on_routa_exit"));
-        assert_eq!(PROTO_VERSION, 14);
+        assert_eq!(PROTO_VERSION, 15);
         let tun_json = serde_json::to_string(&Action::Tun).unwrap();
         assert_eq!(serde_json::from_str::<Action>(&tun_json).unwrap(), Action::Tun);
         let lp = LearnedPath { rule_id: "r1".into(), path: r"C:\a\x.exe".into() };

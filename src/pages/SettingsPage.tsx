@@ -1,3 +1,4 @@
+import { DnsDiversion } from "../components/DnsDiversion";
 import { serviceLabel, tunLabel, guardLabel } from "../lib/routingStatus";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -982,6 +983,13 @@ export function SettingsPage() {
               savePatch={(patch) => saveSettingsPatch(patch)}
             />
 
+            {model && <DnsDiversion model={model} status={status} busy={saveSettings.isPending || coreStarting}
+              describeError={settingsSaveMessage}
+              save={async profile => {
+                const result = await saveSettings.mutateAsync({dns_protection: profile});
+                showOutcome(result);
+                return result;
+              }}/>}
             <SettingsSection title="内核">
               {[
                 procStatus && procStatus.guard_state !== "Unsupported" && <SettingsRow key="dns-mode" label="TUN DNS 模式"
