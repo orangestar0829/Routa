@@ -1,8 +1,10 @@
+import { RuleFields } from "./SharedRuleFields";
+import { ACTION_LABELS, MATCH_LABELS } from "../lib/sharedRouting";
 import { useRef, useState } from "react";
 import { Button, Collapse, Input, Modal, Select, Toast, Typography } from "@douyinfe/semi-ui-19";
 import { IconArrowDown, IconArrowUp, IconDelete, IconPlus } from "@douyinfe/semi-icons";
-import type { Listener, PortRule, RuleAction } from "../bindings";
-import { errorMessage, isValidationError, useSaveListener, validationText } from "../api/client";
+import type { Listener, PortRule, RuleAction, SharedRule, SharedRuleProvider } from "../bindings";
+import { errorMessage, isValidationError, useModel, useSaveListener, validationText } from "../api/client";
 import { InlineAlert, modalFixedProps, scrollExpandedIntoView } from "./Primitives";
 
 export function isValidCidr(v: string): boolean {
@@ -28,9 +30,13 @@ export function validateRules(rules: PortRule[]): string | null {
 export function ListenerRoutingEditor({
   rules,
   unmatched,
+  inherited = [],
+  providers = [],
   onRulesChange,
   onUnmatchedChange,
 }: {
+  inherited?: SharedRule[];
+  providers?: SharedRuleProvider[];
   rules: PortRule[];
   unmatched: RuleAction;
   onRulesChange: (rules: PortRule[]) => void;
@@ -56,24 +62,23 @@ export function ListenerRoutingEditor({
   const verifyRule = () => {
     const input = probeInput.trim().toLowerCase();
     if (!input) return;
-    const match = rules.find((r) => {
-      const v = r.value.trim().toLowerCase();
-      if (!v) return false;
-      if (r.matcher === "Domain") return input === v;
-      if (r.matcher === "DomainSuffix") return input === v || input.endsWith(`.${v}`);
-      if (!isValidCidr(v)) return false;
-      const [ip, prefix] = v.split("/");
-      const num = (s: string) => s.split(".").reduce((a, b) => (a * 256 + Number(b)) >>> 0, 0);
-      const bits = Number(prefix);
-      return (
-        /^\d+\.\d+\.\d+\.\d+$/.test(input) &&
-        (bits === 0 || num(input) >>> (32 - bits) === num(ip) >>> (32 - bits))
-      );
-    });
-    const actText = { Proxy: "代理", Direct: "直连", Reject: "阻断" };
-    setProbeResult(
-      `${match ? `匹配 ${match.value}` : "未匹配规则"} → ${actText[match?.action ?? unmatched]}`,
-    );
+    for (const { rule, source } of [...rules.map(rule => ({rule, source: "端口规则"})), ...inherited.map(rule => ({rule, source: "共享规则"}))]) {
+      const v = rule.value.trim().toLowerCase();
+      let hit = false;
+      if (rule.matcher === "Domain") hit = input === v;
+      else if (rule.matcher === "DomainSuffix") hit = input === v || input.endsWith("." + v);
+      else if (rule.matcher === "Ipv4Cidr" && isValidCidr(v) && isValidCidr(input + "/32")) {
+        const [ip, prefix] = v.split("/");
+        const num = (s: string) => s.split(".").reduce((a, b) => (a * 256 + Number(b)) >>> 0, 0);
+        const bits = Number(prefix);
+        hit = bits === 0 || (num(input) >>> (32 - bits)) === (num(ip) >>> (32 - bits));
+      } else {
+        setProbeResult(source + "的 " + MATCH_LABELS[rule.matcher] + " 由内核匹配，此处无法离线验证。");
+        return;
+      }
+      if (hit) { setProbeResult("匹配 " + source + "：" + rule.value + " → " + ACTION_LABELS[rule.action]); return; }
+    }
+    setProbeResult("未匹配规则 → " + ACTION_LABELS[unmatched]);
   };
 
   return (
@@ -100,46 +105,12 @@ export function ListenerRoutingEditor({
               key={i}
               style={{
                 display: "grid",
-                gridTemplateColumns: "116px minmax(0, 1fr) 86px 26px 26px 28px",
+                gridTemplateColumns: "minmax(0, 1fr) 26px 26px 28px",
                 gap: 6,
                 alignItems: "center",
               }}
             >
-              <Select
-                value={r.matcher}
-                onChange={(v) =>
-                  updateRules(
-                    rules.map((x, j) =>
-                      j === i ? { ...x, matcher: v as PortRule["matcher"] } : x,
-                    ),
-                  )
-                }
-                optionList={[
-                  { value: "Domain", label: "完整域名" },
-                  { value: "DomainSuffix", label: "域名后缀" },
-                  { value: "Ipv4Cidr", label: "IPv4 CIDR" },
-                ]}
-              />
-              <Input
-                placeholder="example.com 或 192.168.0.0/16"
-                value={r.value}
-                onChange={(v) =>
-                  updateRules(rules.map((x, j) => (j === i ? { ...x, value: v.trim() } : x)))
-                }
-              />
-              <Select
-                value={r.action}
-                onChange={(v) =>
-                  updateRules(
-                    rules.map((x, j) => (j === i ? { ...x, action: v as RuleAction } : x)),
-                  )
-                }
-                optionList={[
-                  { value: "Proxy", label: "代理" },
-                  { value: "Direct", label: "直连" },
-                  { value: "Reject", label: "阻断" },
-                ]}
-              />
+              <RuleFields rule={r} providers={providers} onChange={next => updateRules(rules.map((x, j) => i === j ? next : x))} />
               <Button
                 size="small"
                 theme="borderless"
@@ -228,6 +199,7 @@ export function ListenerRulesModal({
   onClose: () => void;
 }) {
   const save = useSaveListener();
+  const { data: model } = useModel();
   const [rules, setRules] = useState<PortRule[]>(listener.routing?.rules ?? []);
   const [unmatched, setUnmatched] = useState<RuleAction>(listener.routing?.unmatched ?? "Proxy");
   const [error, setError] = useState("");
@@ -272,6 +244,7 @@ export function ListenerRulesModal({
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {error && <InlineAlert type="danger" description={error} />}
         <ListenerRoutingEditor
+          providers={model?.shared_rule_providers ?? []}
           rules={rules}
           unmatched={unmatched}
           onRulesChange={setRules}

@@ -238,6 +238,7 @@ export function ListenerFormModal({
       : null,
   );
 
+  const [inherits, setInherits] = useState(!!listener.inherit_shared_rules);
   const [rules, setRules] = useState<PortRule[]>(listener.routing?.rules ?? []);
   const [unmatched, setUnmatched] = useState<RuleAction>(listener.routing?.unmatched ?? "Proxy");
   const [pickingSingle, setPickingSingle] = useState(false);
@@ -336,6 +337,7 @@ export function ListenerFormModal({
       user_enabled: userEnabled,
       auth: authEnabled ? { username, password } : null,
       exit: nextExit.id,
+      inherit_shared_rules: inherits,
       routing: mode === "rules" ? { rules, unmatched } : null,
     };
 
@@ -476,6 +478,8 @@ export function ListenerFormModal({
             </RadioGroup>
           </div>
 
+          <Space><Switch aria-label="继承共享规则" checked={inherits} onChange={setInherits} />继承共享规则</Space>
+          {inherits && <Typography.Text type="secondary">端口规则 → 启用的共享规则 → 未匹配去向（当前端口）</Typography.Text>}
           {mode !== "direct" && (
             <div
               style={{
@@ -600,6 +604,8 @@ export function ListenerFormModal({
 
           {mode === "rules" && (
             <ListenerRoutingEditor
+              inherited={inherits ? model?.shared_rules?.filter((r) => r.enabled) ?? [] : []}
+              providers={model?.shared_rule_providers ?? []}
               rules={rules}
               unmatched={unmatched}
               onRulesChange={setRules}

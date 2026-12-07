@@ -31,6 +31,7 @@ const NAV_GROUPS: NavGroupDef[] = [
       { path: "/", label: "首页", icon: <IconHome size="large" /> },
       { path: "/apps", label: "应用", icon: <IconBolt size="large" /> },
       { path: "/process-routing", label: "进程分流", icon: <IconBranch size="large" /> },
+      { path: "/shared-routing", label: "共享规则", icon: <IconBranch size="large" /> },
       { path: "/listeners", label: "代理", icon: <IconActivity size="large" /> },
     ],
   },
@@ -60,6 +61,7 @@ let lastNonDiagRoute = "/settings";
 export const ROUTE_LABEL_BY_PATH: Record<string, string> = {
   "/": "首页",
   "/listeners": "代理",
+  "/shared-routing": "共享规则",
   "/apps": "应用",
   "/process-routing": "进程分流",
   "/subscriptions": "订阅",
