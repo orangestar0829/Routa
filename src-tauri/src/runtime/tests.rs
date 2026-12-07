@@ -2181,7 +2181,7 @@ async fn restart_clears_reason() {
 
 #[test]
 fn connection_shows_the_actual_inbound_name() {
-    let names = HashMap::new();
+    let names = RouteNames::default();
     let c = conn("c1", "RoutaTun", 1, 2);
     assert_eq!(connection_info(c, &names).listener, "RoutaTun");
 }
