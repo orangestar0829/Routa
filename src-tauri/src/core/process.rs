@@ -30,7 +30,17 @@ pub trait CoreHandleLike {
     /// `Some(code)` once the process has exited (`code` is `None` if killed by
     /// a signal), `None` while it still runs.
     async fn try_wait(&mut self) -> Option<Option<i32>>;
+    /// Independent process-lifetime evidence. A failed controller/pipe query
+    /// or missing listener is not proof that the old process has exited.
+    fn known_exited(&mut self) -> bool { false }
     fn pid(&self) -> u32;
+}
+
+pub(crate) async fn stop_confirmed(handle: &mut (dyn CoreHandleLike + Send)) -> io::Result<()> {
+    match handle.stop().await {
+        Err(_) if handle.known_exited() => Ok(()),
+        other => other,
+    }
 }
 
 /// Why `CoreLauncher::check_config` did not pass a config.
@@ -364,6 +374,9 @@ impl CoreHandleLike for CoreProcess {
     }
     async fn try_wait(&mut self) -> Option<Option<i32>> {
         CoreProcess::try_wait(self)
+    }
+    fn known_exited(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(Some(_)))
     }
     fn pid(&self) -> u32 {
         self.pid

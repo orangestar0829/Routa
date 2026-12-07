@@ -87,6 +87,7 @@ export function applyOutcomeMessages(o: ApplyOutcome): string[] {
     if (o.Reloaded.uncut > 0) lines.push(uncutLine);
     return lines;
   }
+  if ("StopUnconfirmed" in o) return ["已保存，但内核停止未确认，当前配置状态不明；将重试停止后再应用"];
   if ("FailedKeptPrevious" in o) {
     return ["已保存，但未生效，目前仍使用原配置"];
   }

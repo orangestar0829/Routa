@@ -139,7 +139,7 @@ async fn retry_failed_apply(inner: Arc<Inner>) {
         !st.failed_listeners.is_empty()
             || matches!(
                 st.last_apply,
-                Some(ApplyOutcome::FailedClosed { .. } | ApplyOutcome::FailedKeptPrevious { .. })
+                Some(ApplyOutcome::StopUnconfirmed { .. } | ApplyOutcome::FailedClosed { .. } | ApplyOutcome::FailedKeptPrevious { .. })
             )
     };
     if needed {
@@ -223,7 +223,7 @@ async fn monitor_tick(inner: &Arc<Inner>) {
         _ if !has_api => Some(MonitorPause::CoreNotRunning),
         Some(ApplyOutcome::Reloaded { .. }) => None,
         // The core still runs the previous config; results would be stale.
-        Some(ApplyOutcome::FailedKeptPrevious { .. }) => Some(MonitorPause::ConfigNotApplied),
+        Some(ApplyOutcome::StopUnconfirmed { .. } | ApplyOutcome::FailedKeptPrevious { .. }) => Some(MonitorPause::ConfigNotApplied),
         _ => Some(MonitorPause::CoreNotRunning),
     };
     if let Some(reason) = pause {

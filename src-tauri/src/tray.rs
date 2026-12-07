@@ -83,7 +83,7 @@ pub fn tray_state(s: &RuntimeStatus, pr: &ProcRouteStatus) -> TrayState {
         Some(ApplyOutcome::FailedClosed { .. } | ApplyOutcome::FailedCoreStopped { .. } | ApplyOutcome::NotRunning { .. }) => {
             return TrayState::Disconnected
         }
-        Some(ApplyOutcome::FailedKeptPrevious { .. }) => return TrayState::Warning,
+        Some(ApplyOutcome::StopUnconfirmed { .. } | ApplyOutcome::FailedKeptPrevious { .. }) => return TrayState::Warning,
         _ => {}
     }
     let exit_broken = s.health.exits.values().any(|h| h.status != ExitStatus::Ok);
