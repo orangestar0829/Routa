@@ -70,7 +70,7 @@ jobs:
             'No GitHub Release. Not validated for physical TUN capture.'
           ) | Set-Content -Encoding utf8 -LiteralPath (Join-Path $out.FullName 'READ-ME-FIRST.txt')
           Write-Output $line
-          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "```text`n$line`n```"
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $line
       - name: Upload clean-VM-only test package
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
