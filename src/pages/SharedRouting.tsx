@@ -1,16 +1,17 @@
+import { RuleActionSelect } from "../components/RuleActionSelect";
 import { useRef, useState } from "react";
 import { Button, Card, Input, Modal, Select, Space, Switch, Typography } from "@douyinfe/semi-ui-19";
 import { useModel, useSaveSharedRouting, errorMessage, isValidationError, validationText } from "../api/client";
 import type { SharedRule, SharedRuleProvider, RuleAction } from "../bindings";
 import { RuleFields } from "../components/SharedRuleFields";
 import { InlineAlert, PageFrame, modalFixedProps } from "../components/Primitives";
-import { ACTION_LABELS, MAINLAND_DIRECT, MATCH_LABELS, PROVIDER_BEHAVIORS, PROVIDER_FORMATS, RULE_ACTIONS } from "../lib/sharedRouting";
+import { sameRuleAction, ruleActionLabel, MAINLAND_DIRECT, MATCH_LABELS, PROVIDER_BEHAVIORS, PROVIDER_FORMATS } from "../lib/sharedRouting";
 
 type Draft = { rules: SharedRule[]; providers: SharedRuleProvider[] };
 type Edit = { kind: "rule"; index: number; item: SharedRule } | { kind: "provider"; index: number; item: SharedRuleProvider };
 function sameDraft(a: Draft,b: Draft) {
   return a.rules.length===b.rules.length && a.providers.length===b.providers.length &&
-    a.rules.every((r,i)=>{const v=b.rules[i];return r.enabled===v.enabled && r.matcher===v.matcher && r.value===v.value && r.action===v.action;}) &&
+    a.rules.every((r,i)=>{const v=b.rules[i];return r.enabled===v.enabled && r.matcher===v.matcher && r.value===v.value && sameRuleAction(r.action,v.action);}) &&
     a.providers.every((r,i)=>{const v=b.providers[i];return r.name===v.name && r.url===v.url && r.format===v.format && r.behavior===v.behavior && r.interval===v.interval;});
 }
 const newRule: SharedRule = { enabled: true, matcher: "DomainSuffix", value: "", action: "Proxy" };
@@ -92,7 +93,7 @@ export function SharedRoutingPage() {
       <Button disabled={locked} onClick={()=>open({kind:"rule",index:-1,item:newRule})}>新增规则</Button></Space>}>
       {!rules.length && <p>还没有共享规则</p>}
       {rules.map((r,i)=><div key={i} style={{padding:"8px 0"}}><Space wrap><b>{i+1}</b><span>{MATCH_LABELS[r.matcher]} · {r.value}</span>
-        <span>{ACTION_LABELS[r.action]}</span><Switch aria-label={`启用第 ${i+1} 条规则`} checked={r.enabled} disabled={locked}
+        <span>{ruleActionLabel(r.action,model.data)}</span><Switch aria-label={`启用第 ${i+1} 条规则`} checked={r.enabled} disabled={locked}
           onChange={enabled=>update({...current,rules:rules.map((x,j)=>i===j?{...x,enabled}:x)})}/>
         <Button disabled={locked||i===0} onClick={()=>move(i,-1)}>上移</Button><Button disabled={locked||i+1===rules.length} onClick={()=>move(i,1)}>下移</Button>
         <Button disabled={locked} onClick={()=>open({kind:"rule",index:i,item:r})}>编辑</Button>
@@ -115,7 +116,7 @@ export function SharedRoutingPage() {
           <Select aria-label="文件格式" value={edit.item.format} optionList={options(PROVIDER_FORMATS)} onChange={v=>setEdit({...edit,item:{...edit.item,format:v as SharedRuleProvider["format"]}})}/>
           <Input aria-label="刷新间隔（秒）" type="number" value={String(edit.item.interval)} onChange={v=>setEdit({...edit,item:{...edit.item,interval:Number(v)}})}/>
           {edit.index<0 && <Space><Switch checked={attach} aria-label="同时添加共享规则" onChange={setAttach}/>同时添加共享规则
-            <Select disabled={!attach} aria-label="规则集去向" value={attachAction} optionList={RULE_ACTIONS.map(([value,label])=>({value,label}))} onChange={v=>setAttachAction(v as RuleAction)}/></Space>}
+            <RuleActionSelect model={model.data} label="规则集去向" disabled={!attach} action={attachAction} onChange={setAttachAction}/></Space>}
         </Space>}
     </Modal>}
   </PageFrame>;
