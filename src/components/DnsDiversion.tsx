@@ -40,10 +40,10 @@ export function DnsDiversion({model, status, busy, save, describeError}: Props) 
   const inTun = !!status?.tun_mode && status.tun_mode !== "Off";
   const savedExit = exits.find(x => x.value === config.proxy_exit);
   const failed = !!status?.last_apply && !("Reloaded" in status.last_apply);
-  const state = !config.enabled ? "已关闭" : inTun ? "TUN 中暂停" : !savedExit ||
+  const state = failed ? "已保存，未确认生效" : !config.enabled ? "已关闭" : inTun ? "TUN 中暂停" : !savedExit ||
     (config.proxy_exit && status?.health?.exits?.[config.proxy_exit]?.status !== undefined &&
       status.health.exits[config.proxy_exit]?.status !== "Ok") ? "出口不可用，不会改走直连"
-    : failed || status?.core !== "Running" ? "已保存，未确认生效" : `代理 DNS 出口：${savedExit.label}`;
+    : status?.core !== "Running" ? "已保存，未确认生效" : `代理 DNS 出口：${savedExit.label}`;
   const open = () => { setError(""); setSuffixes(config.direct_suffixes.join("\n")); setDraft({...config}); };
   async function submit() {
     if (!draft || pending.current) return;

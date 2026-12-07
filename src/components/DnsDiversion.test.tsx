@@ -7,6 +7,12 @@ const save = vi.fn();
 const view = (m = model, status?: RuntimeStatus) => render(
   <DnsDiversion model={m} status={status} busy={false} save={save} describeError={String}/>);
 
+it("does not describe saved toggles as active after an unconfirmed stop", () => {
+  view(model, { core:"Running", last_apply:{ StopUnconfirmed:{ error:"timeout" } } } as RuntimeStatus);
+  expect(screen.getByText("已保存，未确认生效")).toBeInTheDocument();
+  expect(screen.queryByText("已关闭")).not.toBeInTheDocument();
+});
+
 it("defaults to off and requires a supported exit before enabling", async () => {
   view(); fireEvent.click(screen.getByRole("button", {name:"配置 DNS 分流"}));
   fireEvent.click(screen.getByText("启用 DNS 分流")); fireEvent.click(screen.getByRole("button", {name:"保存"}));
