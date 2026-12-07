@@ -58,6 +58,7 @@ import { proposePort, TYPE_LABEL } from "../lib/overviewModel";
 import { expandMembers, memberKey, nodeKey, nodeLabel, proxyNameOf } from "../lib/refs";
 import { ConfirmDeleteModal } from "../components/ConfirmModal";
 import { DelayBadge } from "../components/DelayBadge";
+import { isProxyChain } from "../lib/proxyChain";
 import { NodePickerModal } from "../components/NodePickerModal";
 import {
   InlineAlert,
@@ -134,7 +135,7 @@ function MemberMultiSelect({
       })),
       {
         label: "手动节点",
-        children: model.manual_nodes.map((n) => ({
+        children: model.manual_nodes.filter((n) => !("Chain" in n.kind)).map((n) => ({
           key: `m:${n.id}`,
           member: { manual_id: n.id } as ExitMember,
           label: n.name,
@@ -726,6 +727,7 @@ export function ListenerFormModal({
           visible
           nested
           title="选择策略组默认节点"
+          accepts={(m, ref) => !isProxyChain(m, ref)}
           value={selectedInGroup}
           members={expandedGroupMembers.length ? members : undefined}
           onCancel={() => setPickingGroupNode(false)}

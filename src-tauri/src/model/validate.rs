@@ -237,6 +237,7 @@ fn validate_manual(model: &Model, errors: &mut Vec<ValidationError>) {
 
     let group_ids: std::collections::HashSet<&NodeGroupId> = model.node_groups.iter().map(|g| &g.id).collect();
 
+    let manual_ids: std::collections::HashSet<_> = model.manual_nodes.iter().map(|n| &n.id).collect();
     let mut seen_node_ids = std::collections::HashSet::new();
     for n in &model.manual_nodes {
         check_name(&n.name, false, errors);
@@ -267,6 +268,26 @@ fn validate_manual(model: &Model, errors: &mut Vec<ValidationError>) {
                     bad.push("hostname 不能为空");
                 }
             }
+            ManualNodeKind::Chain(chain) => {
+                if let Some(problem) = chain.shape_problem() { bad.push(problem); }
+                if !n.groups.is_empty() { bad.push("代理链暂不支持加入节点组"); }
+                for hop in &chain.hops {
+                    // A subscription is externally mutable. Leave a missing
+                    // subscription hop unresolved so unrelated edits and
+                    // subscription updates remain possible without retargeting.
+                    if let NodeRef::Manual { manual_id } = hop {
+                        if !manual_ids.contains(manual_id) {
+                            errors.push(ValidationError::DanglingRef {
+                                what: format!("代理链「{}」仍引用节点 {}", n.name, manual_id.0),
+                            });
+                        } else if super::resolve::is_chain_ref(model, hop) {
+                            bad.push("不支持嵌套代理链");
+                        } else if super::resolve::resolve_chain_hop(model, hop).is_none() {
+                            bad.push("代理链只能使用支持的普通 TCP 代理节点");
+                        }
+                    }
+                }
+            }
         }
         for reason in bad {
             errors.push(ValidationError::InvalidProxy { name: n.name.clone(), reason: reason.to_string() });
@@ -280,9 +301,22 @@ fn validate_manual(model: &Model, errors: &mut Vec<ValidationError>) {
         }
     }
 
+    for group in &model.node_groups {
+        if group.members.iter().any(|r| super::resolve::is_chain_ref(model, r)) {
+            errors.push(ValidationError::InvalidProxy {
+                name: group.name.clone(), reason: "代理链暂不支持加入节点组".into(),
+            });
+        }
+    }
+
     // Missing manual nodes and custom groups in exits are health states
     // (`NodeMissing` / `AllMembersMissing`), matching subscription nodes.
     for e in &model.exits {
+        if let ExitKind::Group { members, .. } = &e.kind {
+            if members.iter().any(|m| super::resolve::member_has_chain(model, m)) {
+                errors.push(ValidationError::InvalidProxy {name: e.name.clone(), reason:"代理链暂不支持作为策略组成员".into()});
+            }
+        }
         for t in super::resolve::exit_tailscales(model, e) {
             if let ManualNodeKind::Tailscale(o) = &t.kind {
                 if o.interface != e.interface {
