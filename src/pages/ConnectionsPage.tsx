@@ -74,10 +74,9 @@ function ConnectionRow({
       <td style={{ padding: "9px 10px", overflow: "hidden" }}>
         <Typography.Text
           ellipsis={{ showTooltip: false }}
-          title={row.node}
           style={{ display: "block", fontSize: 12.5 }}
         >
-          {row.node}
+          <span title={row.route || row.node || undefined}>{row.node || row.route || "节点未确认"}</span>
         </Typography.Text>
         <Typography.Text
           type="tertiary"
@@ -315,7 +314,7 @@ export function ConnectionsPage() {
     const base = !q
       ? rows
       : rows.filter((c) =>
-          `${c.target} ${c.process} ${c.node} ${c.listener} ${c.protocol}`
+          `${c.target} ${c.process} ${c.node} ${c.route ?? ""} ${c.listener} ${c.protocol}`
             .toLowerCase()
             .includes(q),
         );

@@ -114,7 +114,12 @@ export function LogsPage() {
     refetchInterval: 3000,
   });
 
-  const liveLogs = useMemo(() => parseCoreLogs(logsQuery.data ?? ""), [logsQuery.data]);
+  const liveLogs = useMemo(() => {
+    const snapshot = logsQuery.data;
+    return parseCoreLogs(
+      snapshot?.text ?? "", snapshot?.routes, snapshot?.labels_since, snapshot?.leaves, snapshot?.unlabelled,
+    );
+  }, [logsQuery.data]);
   const paused = frozenLogs !== null;
   const activeSource = frozenLogs ?? liveLogs;
 

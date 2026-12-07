@@ -26,7 +26,7 @@ use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
 use crate::config_gen::{
-    delay_fingerprints, emitted_tailscale_names, generate_for_capture, node_proxy_name, nodes_check_config, GenInput, TunMode,
+    delay_fingerprints, emitted_tailscale_names, generate_for_capture, node_proxy_name, nodes_check_config, GenInput, RouteName, RouteNames, TunMode,
 };
 use crate::core::api::{ConnectionsSnapshot, MihomoApi};
 use crate::core::apply::{Applier, ApplyOutcome, FailedListener};
@@ -214,8 +214,16 @@ struct Live {
     /// Invalidates requests started before a core change or totals reset.
     traffic_generation: u64,
     name_to_id: HashMap<String, ListenerId>,
-    /// Display names for routes in the last accepted config, retained on rejected saves.
-    connection_nodes: HashMap<String, String>,
+    /// Labels follow the last accepted config, not an edited model.
+    route_names_applied: RouteNames,
+    route_names_observed: RouteNames,
+    /// An apply may be cancelled after the core accepted its reload.
+    route_names_pending: Option<RouteNames>,
+    route_names: Arc<RouteNames>,
+    route_names_since: Option<i64>,
+    /// Invalidate snapshots in flight if route names are being replaced.
+    route_names_revision: u64,
+    route_names_updating: bool,
     last_delay_run: Option<i64>,
     delay_contexts: HashMap<String, u64>,
     /// Revisions also detect an A -> B -> A path change during a request.
@@ -273,47 +281,29 @@ pub struct ConnectionInfo {
     pub process: String,
     pub target: String,
     pub node: String,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    #[specta(optional)]
+    pub route: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    #[specta(optional)]
+    pub raw_path: Vec<String>,
     pub protocol: String,
     pub uploaded: u64,
     pub downloaded: u64,
 }
 
-fn connection_node_names(model: &Model) -> HashMap<String, String> {
-    use crate::model::{ExitKind, NodeRef, expand, manual_proxy_name};
-    let mut names = HashMap::from([("DIRECT".into(), "直连".into())]);
-    for n in &model.manual_nodes {
-        names.insert(manual_proxy_name(n), n.name.clone());
-    }
-    for s in &model.subscriptions {
-        for n in &s.nodes { names.insert(node_proxy_name(s, n), n.name.clone()); }
-    }
-    for e in &model.exits {
-        match &e.kind {
-            ExitKind::Direct => { names.insert(e.name.clone(), "直连".into()); }
-            ExitKind::Node { node } => {
-                let label = match node {
-                    NodeRef::Subscription { name, .. } => Some(name.clone()),
-                    NodeRef::Manual { manual_id } => model.manual_nodes.iter().find(|n| &n.id == manual_id).map(|n| n.name.clone()),
-                };
-                if let Some(label) = label { names.insert(e.name.clone(), label); }
-            }
-            ExitKind::Group { members, .. } => {
-                for n in expand(model, members).nodes {
-                    if let Some(crate::model::Resolved::Copyable { base_name, .. }) = crate::model::resolve(model, &n) {
-                        if let Some(label) = names.get(&base_name).cloned() {
-                            names.insert(crate::config_gen::member_proxy_name(e, &base_name), label);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    names
-}
-
-fn connection_info(c: crate::core::api::Conn, names: &HashMap<String, String>) -> ConnectionInfo {
-    let route = c.chains.first().map(String::as_str).unwrap_or("");
-    let node = names.get(route).map(String::as_str).unwrap_or(route);
+fn connection_info(c: crate::core::api::Conn, names: &RouteNames) -> ConnectionInfo {
+    // The pinned core reports the actual leaf first and groups after it.
+    // A group-only route or an unknown first element cannot prove a node.
+    let leaf = c.chains.first().and_then(|id| names.get(id));
+    let (node, route) = match leaf {
+        Some(RouteName::Node { name, path }) => (name.clone(), path.clone()),
+        Some(RouteName::Route(label) | RouteName::Terminal(label)) => (String::new(), Some(label.clone())),
+        None => (String::new(), c.chains.iter().skip(1).find_map(|id| match names.get(id) {
+            Some(RouteName::Route(label)) => Some(label.clone()),
+            _ => None,
+        })),
+    };
     let host = if c.metadata.host.is_empty() { &c.metadata.destination_ip } else { &c.metadata.host };
     let target = if host.contains(':') && !host.starts_with('[') {
         format!("[{host}]:{}", c.metadata.destination_port)
@@ -322,14 +312,29 @@ fn connection_info(c: crate::core::api::Conn, names: &HashMap<String, String>) -
     };
     ConnectionInfo {
         id: c.id,
-        listener: c.metadata.inbound_name,
+        listener: if c.metadata.inbound_name.starts_with("__fetch__") {
+            "订阅更新".into()
+        } else {
+            c.metadata.inbound_name
+        },
         process: if c.metadata.process_path.is_empty() { c.metadata.process } else { c.metadata.process_path },
         target,
-        node: node.to_owned(),
+        node,
+        route,
+        raw_path: c.chains,
         protocol: c.metadata.network.to_uppercase(),
         uploaded: c.upload,
         downloaded: c.download,
     }
+}
+
+#[derive(Debug, serde::Serialize, specta::Type)]
+pub struct CoreLogSnapshot {
+    pub text: String,
+    pub routes: HashMap<String, String>,
+    pub leaves: HashMap<String, String>,
+    pub unlabelled: Vec<String>,
+    pub labels_since: Option<i64>,
 }
 
 pub struct Runtime {
@@ -676,7 +681,13 @@ impl Inner {
             live.delay_generation += 1;
             live.traffic_generation += 1;
             live.name_to_id.clear();
-            live.connection_nodes.clear();
+            live.route_names_applied = RouteNames::default();
+            live.route_names_observed = RouteNames::default();
+            live.route_names_pending = None;
+            live.route_names = Arc::default();
+            live.route_names_since = None;
+            live.route_names_updating = false;
+            live.route_names_revision += 1;
             let totals = self.traffic.lock().unwrap().totals.clone();
             self.publish_traffic(
                 TrafficTick {
@@ -938,7 +949,7 @@ impl Inner {
         let tailscales = emitted_tailscale_names(model, &nics);
         let outcome = match core.as_mut() {
             Some(run) => {
-                let generated = generate_for_capture(
+                let mut generated = generate_for_capture(
                     &GenInput {
                         model,
                         health: &health,
@@ -952,6 +963,23 @@ impl Inner {
                     return Err(RestartDnsCore);
                 }
                 let plan = generated.plan.clone();
+                let next_route_names = std::mem::take(&mut generated.route_names);
+                let resumed_after_cancellation = {
+                    let mut live = self.live.lock().unwrap();
+                    // Normal returns take the pending entry below. If one is
+                    // left, the prior caller was cancelled after it may have
+                    // installed the candidate; do not trust reused aliases.
+                    let abandoned = live.route_names_pending.replace(next_route_names);
+                    let resumed = abandoned.is_some();
+                    if let Some(abandoned) = abandoned {
+                        live.route_names_observed.merge(abandoned);
+                    }
+                    if resumed || live.route_names_pending.as_ref() != Some(&live.route_names_applied) {
+                        live.route_names_updating = true;
+                        live.route_names_revision += 1;
+                    }
+                    resumed
+                };
                 let CoreRun {
                     handle,
                     applier,
@@ -989,23 +1017,53 @@ impl Inner {
                     _ => {}
                 }
                 let mut live = self.live.lock().unwrap();
+                // The engine lock serializes applies and restarts.
+                let next_route_names = live.route_names_pending.take().expect("pending route labels");
                 match &out {
                     ApplyOutcome::Reloaded { .. } => {
                         live.tun_rules = plan.tun_rules;
-                        live.connection_nodes = connection_node_names(model);
+                        if live.route_names_updating {
+                            live.route_names_observed.merge(next_route_names.clone());
+                            live.route_names = Arc::new(next_route_names.unambiguous(&live.route_names_observed));
+                            live.route_names_applied = next_route_names;
+                            // Allow only records in subsequent whole seconds;
+                            // rotation and legacy log formats do not share a
+                            // reliable sub-second boundary.
+                            live.route_names_since = Some(now_unix());
+                        }
                         live.name_to_id = plan
                             .listeners
                             .iter()
                             .map(|(name, l)| (name.clone(), l.id.clone()))
                             .collect();
                     }
-                    ApplyOutcome::FailedClosed { .. } | ApplyOutcome::FailedCoreStopped { .. } => {
-                        live.tun_rules.clear();
-                        live.name_to_id.clear();
-                        live.connection_nodes.clear();
+                    ApplyOutcome::FailedClosed { .. } | ApplyOutcome::FailedCoreStopped { .. }
+                    | ApplyOutcome::StopUnconfirmed { .. } => {
+                        if !matches!(out, ApplyOutcome::StopUnconfirmed { .. }) {
+                            live.tun_rules.clear();
+                            live.name_to_id.clear();
+                        }
+                        if !matches!(out, ApplyOutcome::FailedCoreStopped { .. }) {
+                            // The candidate may have run, and pending dials can
+                            // survive fallback. If stopping is unconfirmed we
+                            // cannot attribute live traffic to either config.
+                            live.route_names_observed.merge(next_route_names);
+                        }
+                        live.route_names_applied = RouteNames::default();
+                        live.route_names = Arc::default();
+                        live.route_names_since = None;
+                        live.route_names_revision += 1;
                     }
-                    ApplyOutcome::StopUnconfirmed { .. } | ApplyOutcome::FailedKeptPrevious { .. } | ApplyOutcome::NotRunning { .. } => {}
+                    ApplyOutcome::FailedKeptPrevious { .. } | ApplyOutcome::NotRunning { .. } => {
+                        if resumed_after_cancellation {
+                            // A rejection proves the current attempt had no
+                            // effect, not that the cancelled one was rejected.
+                            live.route_names = Arc::new(live.route_names_applied.unambiguous(&live.route_names_observed));
+                            live.route_names_since = Some(now_unix());
+                        }
+                    }
                 }
+                live.route_names_updating = false;
                 Some(out)
             }
             None => None,
@@ -1725,22 +1783,31 @@ impl Runtime {
     }
 
     pub async fn connection_details(&self) -> Result<Vec<ConnectionInfo>, String> {
-        let (api, names) = {
+        let (api, names, revision) = {
             let live = self.inner.live.lock().unwrap();
-            (live.api.clone().ok_or("内核未运行")?, live.connection_nodes.clone())
+            if live.route_names_updating {
+                return Err("代理配置已更新，请稍后重试".into());
+            }
+            (live.api.clone().ok_or("内核未运行")?, live.route_names.clone(), live.route_names_revision)
         };
         let snapshot = api.connections().await.map_err(|e| e.to_string())?;
         {
             let live = self.inner.live.lock().unwrap();
-            if !live.api.as_ref().is_some_and(|now| Arc::ptr_eq(now, &api)) || live.connection_nodes != names {
+            if !live.api.as_ref().is_some_and(|now| Arc::ptr_eq(now, &api)) || live.route_names_revision != revision {
                 return Err("代理配置已更新，请稍后重试".into());
             }
         }
-        Ok(snapshot
-            .connections
-            .into_iter()
-            .map(|c| connection_info(c, &names))
-            .collect())
+        Ok(snapshot.connections.into_iter().map(|c| connection_info(c, &names)).collect())
+    }
+
+    pub fn core_log_snapshot(&self, text: String) -> CoreLogSnapshot {
+        let (names, labels_since) = {
+            let live = self.inner.live.lock().unwrap();
+            if live.route_names_updating { (Arc::default(), None) }
+            else { (live.route_names.clone(), live.route_names_since) }
+        };
+        let (routes, leaves) = names.logs();
+        CoreLogSnapshot { text, routes, leaves, unlabelled: names.unlabelled(), labels_since }
     }
 
     pub async fn connections_snapshot(&self) -> Option<crate::core::api::ConnectionsSnapshot> {
