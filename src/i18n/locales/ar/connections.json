@@ -49,5 +49,7 @@
     "upload": "الرفع",
     "download": "التنزيل",
     "actions": "الإجراء"
-  }
+  },
+  "unknownNode": "العقدة غير مؤكدة",
+  "subscriptionUpdate": "تحديث الاشتراك"
 }

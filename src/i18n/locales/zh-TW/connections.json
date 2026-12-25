@@ -49,5 +49,7 @@
     "upload": "上傳",
     "download": "下載",
     "actions": "操作"
-  }
+  },
+  "unknownNode": "節點未確認",
+  "subscriptionUpdate": "訂閱更新"
 }

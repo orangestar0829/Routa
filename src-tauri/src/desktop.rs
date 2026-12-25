@@ -1026,12 +1026,13 @@ pub async fn close_all_connections(rt: Rt<'_>) -> Result<(), BackendError> {
 }
 #[tauri::command]
 #[specta::specta]
-pub async fn read_core_log(rt: Rt<'_>) -> Result<String, BackendError> {
-    if let Some(result) = rt.managed_log_tail().await {
-        return result;
-    }
-    read_log_tail(&rt.core_workdir().join("mihomo.log"), 64 * 1024)
-        .map_err(|e| BackendError::detail(ErrorCode::ReadCoreLogFailed, e))
+pub async fn read_core_log(rt: Rt<'_>) -> Result<crate::runtime::CoreLogSnapshot, BackendError> {
+    let text = match rt.managed_log_tail().await {
+        Some(result) => result?,
+        None => read_log_tail(&rt.core_workdir().join("mihomo.log"), 64 * 1024)
+            .map_err(|e| BackendError::detail(ErrorCode::ReadCoreLogFailed, e))?,
+    };
+    Ok(rt.core_log_snapshot(text))
 }
 
 fn read_log_tail(path: &std::path::Path, max_bytes: u64) -> Result<String, String> {

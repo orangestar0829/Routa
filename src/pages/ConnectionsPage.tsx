@@ -49,6 +49,14 @@ function ConnectionRow({
   onClose: () => void;
 }) {
   const { t } = useTranslation(["connections", "common"]);
+  const routeLabel = row.route
+    ? !row.node && row.route === "DIRECT" ? t("common:routingEditor.actionDirect")
+      : !row.node && row.route === "REJECT" ? t("common:routingEditor.actionReject") : row.route
+    : undefined;
+  const listenerLabel = row.listener.startsWith("__fetch__") ? t("subscriptionUpdate") : row.listener;
+  const nodeLabel = row.node
+    ? row.node === "DIRECT" && !row.raw_path ? t("common:routingEditor.actionDirect") : row.node
+    : undefined;
   return (
     <tr style={{ borderBottom: "1px solid var(--semi-color-border)", fontSize: 13 }}>
       <td style={{ padding: grouped ? "9px 14px 9px 32px" : "9px 14px", overflow: "hidden" }}>
@@ -78,19 +86,18 @@ function ConnectionRow({
       <td style={{ padding: "9px 10px", overflow: "hidden" }}>
         <Typography.Text
           ellipsis={{ showTooltip: false }}
-          title={row.node === "DIRECT" ? t("common:routingEditor.actionDirect") : row.node}
           style={{ display: "block", fontSize: 12.5 }}
         >
-          {row.node === "DIRECT" ? t("common:routingEditor.actionDirect") : row.node}
+          <span title={row.route ? routeLabel : nodeLabel}>{nodeLabel ?? routeLabel ?? t("unknownNode")}</span>
         </Typography.Text>
         <Typography.Text
           type="tertiary"
           size="small"
           ellipsis={{ showTooltip: false }}
-          title={row.listener}
+          title={listenerLabel}
           style={{ display: "block", fontSize: 11 }}
         >
-          {row.listener}
+          {listenerLabel}
         </Typography.Text>
       </td>
       <td
@@ -334,8 +341,11 @@ export function ConnectionsPage() {
     const base = !q
       ? rows
       : rows.filter((c) => {
-          const displayNode = c.node === "DIRECT" ? directLabel : c.node;
-          return `${c.target} ${c.process} ${displayNode} ${c.node} ${c.listener} ${c.protocol}`
+          const routeLabel = !c.node && c.route === "DIRECT" ? directLabel
+            : !c.node && c.route === "REJECT" ? t("common:routingEditor.actionReject") : c.route ?? "";
+          const displayNode = c.node === "DIRECT" && !c.raw_path ? directLabel : c.node;
+          const listenerLabel = c.listener.startsWith("__fetch__") ? t("subscriptionUpdate") : c.listener;
+          return `${c.target} ${c.process} ${displayNode} ${c.node} ${routeLabel} ${c.route ?? ""} ${listenerLabel} ${c.listener} ${c.protocol}`
             .toLowerCase()
             .includes(q);
         });

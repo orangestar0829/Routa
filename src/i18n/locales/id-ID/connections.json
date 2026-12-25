@@ -49,5 +49,7 @@
     "upload": "Unggah",
     "download": "Unduh",
     "actions": "Tindakan"
-  }
+  },
+  "unknownNode": "Node belum dikonfirmasi",
+  "subscriptionUpdate": "Pembaruan langganan"
 }

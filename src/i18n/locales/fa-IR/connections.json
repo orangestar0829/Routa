@@ -49,5 +49,7 @@
     "upload": "ارسال",
     "download": "دریافت",
     "actions": "عملکرد"
-  }
+  },
+  "unknownNode": "گره تأیید نشده",
+  "subscriptionUpdate": "به‌روزرسانی اشتراک"
 }

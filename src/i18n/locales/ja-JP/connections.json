@@ -49,5 +49,7 @@
     "upload": "送信",
     "download": "受信",
     "actions": "操作"
-  }
+  },
+  "unknownNode": "ノード未確認",
+  "subscriptionUpdate": "サブスクリプション更新"
 }

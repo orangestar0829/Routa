@@ -49,5 +49,7 @@
     "upload": "Upload",
     "download": "Download",
     "actions": "Ação"
-  }
+  },
+  "unknownNode": "Nó não confirmado",
+  "subscriptionUpdate": "Atualização de assinatura"
 }

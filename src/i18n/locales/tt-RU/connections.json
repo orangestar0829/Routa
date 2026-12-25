@@ -49,5 +49,7 @@
     "upload": "Тапшыру",
     "download": "Йөкләү",
     "actions": "Гамәл"
-  }
+  },
+  "unknownNode": "Төен расланмаган",
+  "subscriptionUpdate": "Язылуны яңарту"
 }

@@ -49,5 +49,7 @@
     "upload": "Upload",
     "download": "Download",
     "actions": "Aktion"
-  }
+  },
+  "unknownNode": "Knoten nicht bestätigt",
+  "subscriptionUpdate": "Abonnement aktualisieren"
 }

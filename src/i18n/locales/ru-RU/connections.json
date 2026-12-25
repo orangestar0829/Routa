@@ -49,5 +49,7 @@
     "upload": "Отдача",
     "download": "Загрузка",
     "actions": "Действия"
-  }
+  },
+  "unknownNode": "Узел не подтверждён",
+  "subscriptionUpdate": "Обновление подписки"
 }

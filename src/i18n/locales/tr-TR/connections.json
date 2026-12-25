@@ -49,5 +49,7 @@
     "upload": "Giden",
     "download": "Gelen",
     "actions": "İşlem"
-  }
+  },
+  "unknownNode": "Düğüm doğrulanmadı",
+  "subscriptionUpdate": "Abonelik güncellemesi"
 }

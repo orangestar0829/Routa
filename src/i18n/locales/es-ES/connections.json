@@ -49,5 +49,7 @@
     "upload": "Subida",
     "download": "Bajada",
     "actions": "Acción"
-  }
+  },
+  "unknownNode": "Nodo sin confirmar",
+  "subscriptionUpdate": "Actualización de suscripción"
 }

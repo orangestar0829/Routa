@@ -49,5 +49,7 @@
     "upload": "Upload",
     "download": "Download",
     "actions": "Action"
-  }
+  },
+  "unknownNode": "Node unconfirmed",
+  "subscriptionUpdate": "Subscription update"
 }
