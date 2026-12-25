@@ -249,7 +249,7 @@ const DNS_ALIAS: &str = "__routa_dns__";
 fn protected_dns(dns: &Value, root: &Object) -> Result<()> {
     use crate::dns_endpoints::{doh, ip_port, valid_suffix};
     let obj = object(dns)?;
-    keys(obj, "enable enhanced-mode ipv6 use-hosts use-system-hosts prefer-h3 respect-rules nameserver default-nameserver proxy-server-nameserver fallback nameserver-policy")?;
+    keys(obj, "enable enhanced-mode ipv6 use-hosts use-system-hosts prefer-h3 respect-rules nameserver default-nameserver proxy-server-nameserver fallback nameserver-policy fake-ip-range fake-ip-ttl fake-ip-filter-mode fake-ip-filter")?;
     let endpoint = |v: &Value, accepts: &dyn Fn(&str) -> bool| -> Result<()> {
         let list = rows(v)?;
         if list.len() != 1 || !accepts(string(&list[0])?) { return Err("invalid protected DNS endpoint".into()); }
@@ -257,9 +257,30 @@ fn protected_dns(dns: &Value, root: &Object) -> Result<()> {
     };
     let direct = |s: &str| ip_port(s) || doh(s);
     let via_proxy = |s: &str| s.strip_suffix("#__routa_dns__").is_some_and(doh);
-    if dns["enable"] != true || dns["ipv6"] != true || dns["enhanced-mode"] != "redir-host"
-        || ["use-hosts", "use-system-hosts", "respect-rules", "prefer-h3"].iter().any(|k| dns[*k] != false)
+    let fake = dns["enhanced-mode"] == "fake-ip";
+    if (!fake && dns["enhanced-mode"] != "redir-host") || dns["enable"] != true || dns["ipv6"] != true
+        || dns["use-hosts"] != fake || ["use-system-hosts", "respect-rules", "prefer-h3"].iter().any(|k| dns[*k] != false)
         || !rows(&dns["fallback"])?.is_empty() { return Err("invalid protected DNS configuration".into()); }
+    if fake {
+        if !root.get("tun").is_some_and(|tun| tun["enable"] == true) || dns["fake-ip-ttl"] != 1 || dns["fake-ip-range"] != "198.18.0.1/16" ||
+            root.get("hosts") != Some(&json!({"+.localhost":["127.0.0.1","::1"]})) {
+            return Err("invalid protected Fake-IP configuration".into());
+        }
+        if dns["nameserver-policy"]["*"] != json!(["rcode://refused"]) {
+            return Err("protected Fake-IP requires its private-name rejection rule".into());
+        }
+        let filters = rows(&dns["fake-ip-filter"])?;
+        if filters.len() > 8192 || !(dns["fake-ip-filter-mode"] == "blacklist" ||
+            (dns["fake-ip-filter-mode"] == "whitelist" && filters.is_empty())) { return Err("invalid protected Fake-IP filters".into()); }
+        for entry in filters {
+            let name = string(entry)?;
+            if name != "*" && name != "geosite:cn" && !valid_suffix(name.strip_prefix("+.").unwrap_or(name)) {
+                return Err("invalid protected Fake-IP filter suffix".into());
+            }
+        }
+    } else if obj.keys().any(|k| k.starts_with("fake-ip-")) {
+        return Err("ordinary protected DNS cannot configure Fake-IP fields".into());
+    }
     let groups = root.get("proxy-groups").and_then(Value::as_array).ok_or("protected DNS requires its dedicated exit")?;
     let mut aliases = groups.iter().filter(|g| g["name"] == DNS_ALIAS);
     let alias = aliases.next().ok_or("protected DNS requires its dedicated exit")?;
@@ -280,10 +301,10 @@ fn protected_dns(dns: &Value, root: &Object) -> Result<()> {
     endpoint(&dns["proxy-server-nameserver"], &|s| direct(s) || s == "rcode://refused")?;
     if let Some(policy) = obj.get("nameserver-policy") {
         let policy = object(policy)?;
-        if policy.len() > 257 { return Err("too many DNS policies".into()); }
+        if policy.len() > (if fake { 264 } else { 257 }) { return Err("too many DNS policies".into()); }
         for (k, v) in policy {
-            if k != "geosite:cn" && !k.strip_prefix("+.").is_some_and(valid_suffix) { return Err("invalid DNS policy suffix".into()); }
-            endpoint(v, &direct)?;
+            if !(fake && k == "*") && k != "geosite:cn" && !k.strip_prefix("+.").is_some_and(valid_suffix) { return Err("invalid DNS policy suffix".into()); }
+            endpoint(v, &|s| if fake && k == "*" { s == "rcode://refused" } else { direct(s) || (fake && s == "rcode://refused") })?;
         }
     }
     Ok(())
@@ -358,7 +379,7 @@ fn listener(v: &Value, controller_port: u16) -> Result<()> {
 }
 pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
     let o = object(&config)?;
-    keys(o,"mode ipv6 log-level find-process-mode unified-delay allow-lan external-controller secret profile proxies proxy-groups listeners rules sub-rules rule-providers auto-detect-interface tun dns")?;
+    keys(o,"mode ipv6 log-level find-process-mode unified-delay allow-lan external-controller secret profile proxies proxy-groups listeners rules sub-rules rule-providers auto-detect-interface tun dns hosts")?;
     scalars(
         o,
         &[
@@ -371,6 +392,7 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
             "rule-providers",
             "tun",
             "dns",
+            "hosts",
         ],
     )?;
     if o.get("ipv6").is_some_and(|v| !v.is_boolean()) {
@@ -462,6 +484,10 @@ pub fn render(mut config: Value, port: u16, secret: &str) -> Result<Vec<u8>> {
             }
         }
     }
+    if o.contains_key("hosts") && !(config["dns"]["enhanced-mode"] == "fake-ip" &&
+        config["dns"].get("default-nameserver").is_some() && config["hosts"] == json!({"+.localhost":["127.0.0.1","::1"]})) {
+        return Err("only protected Fake-IP may use the fixed localhost mapping".into());
+    }
     if let Some(dns) = o.get("dns") {
         let m = object(dns)?;
         if m.contains_key("default-nameserver") {
@@ -527,6 +553,33 @@ mod tests {
         }
         let mut missing=base.clone(); missing["proxy-groups"]=json!([]);
         assert!(render(missing,9090,"s").is_err());
+    }
+    #[test]
+    fn protected_fake_ip_requires_active_tun_and_private_wildcard_guard() {
+        let mut base = protected_example();
+        base["tun"] = json!({"enable":true,"device":crate::TUN_DEVICE_NAME,"stack":"gvisor",
+            "auto-route":true,"strict-route":true,"inet6-address":["fdfe:dcba:9876::1/126"]});
+        base["hosts"] = json!({"+.localhost":["127.0.0.1","::1"]});
+        base["dns"]["enhanced-mode"] = json!("fake-ip");
+        base["dns"]["use-hosts"] = json!(true);
+        base["dns"]["fake-ip-ttl"] = json!(1);
+        base["dns"]["fake-ip-range"] = json!("198.18.0.1/16");
+        base["dns"]["fake-ip-filter-mode"] = json!("blacklist");
+        base["dns"]["fake-ip-filter"] = json!(["*","+.local","geosite:cn"]);
+        base["dns"]["nameserver-policy"]["*"] = json!(["rcode://refused"]);
+        assert!(render(base.clone(), 9090, "s").is_ok());
+        let mut invalid = base.clone();
+        invalid["tun"]["enable"] = json!(false);
+        assert!(render(invalid, 9090, "s").is_err());
+        let mut invalid = base.clone();
+        invalid["dns"]["nameserver-policy"]["*"] = json!(["8.8.8.8"]);
+        assert!(render(invalid, 9090, "s").is_err());
+        let mut invalid = base.clone();
+        invalid["hosts"]["+.localhost"] = json!(["192.0.2.1"]);
+        assert!(render(invalid, 9090, "s").is_err());
+        let mut invalid = base;
+        invalid["dns"]["fake-ip-filter"] = json!(["bad,DIRECT"]);
+        assert!(render(invalid, 9090, "s").is_err());
     }
     #[test]
     fn accepts_managed_dual_stack_app_routing() {

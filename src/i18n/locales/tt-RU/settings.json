@@ -17,7 +17,10 @@
     "directDns": "Direct DNS",
     "bootstrapDns": "Proxy-node bootstrap DNS",
     "suffixes": "Direct domain suffixes (one per line)",
-    "domesticDomains": "Use direct DNS for Chinese domains (requires geosite data)"
+    "domesticDomains": "Use direct DNS for Chinese domains (requires geosite data)",
+    "legacyTunDns": "TUN элекке DNS көйләүләрен куллана",
+    "tunFakeIp": "TUN эчендә сакланган DNS куллану (Fake-IP)",
+    "tunFakeIpDescription": "Кулдан яки кушымта TUN-ы инде актив һәм Fake-IP кулланганда гына эшли. Система DNS-ы сайланса, ул үзгәрми."
   },
   "language": {
     "label": "Интерфейс теле",

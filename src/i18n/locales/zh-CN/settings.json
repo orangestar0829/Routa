@@ -17,7 +17,10 @@
     "directDns": "直连 DNS",
     "bootstrapDns": "代理节点域名解析 DNS",
     "suffixes": "直连域名后缀（每行一个）",
-    "domesticDomains": "中国域名使用直连 DNS（需 geosite 数据）"
+    "domesticDomains": "中国域名使用直连 DNS（需 geosite 数据）",
+    "legacyTunDns": "TUN 正在使用其原有 DNS 设置",
+    "tunFakeIp": "TUN 使用 DNS 分流（Fake-IP）",
+    "tunFakeIpDescription": "仅在已启用的手动或应用 TUN 使用 Fake-IP 时生效；若选择「系统 DNS」，仍沿用系统 DNS。"
   },
   "language": {
     "label": "界面语言",

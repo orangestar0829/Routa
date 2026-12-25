@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 const DEFAULT: DnsProtection = {
   enabled: false, proxy_exit: null, direct_dns: "223.5.5.5",
   proxy_doh: "https://1.1.1.1/dns-query", bootstrap_dns: "https://223.5.5.5/dns-query",
-  direct_suffixes: [], direct_geosite_cn: false,
+  direct_suffixes: [], direct_geosite_cn: false, tun_fake_ip: false,
 };
 
 function exitOptions(model: Model) {
@@ -48,7 +48,8 @@ export function DnsDiversion({model, status, busy, save, describeError}: Props) 
   // preserves that exit, so a never-configured profile cannot have a pending disable.
   const hasDnsHistory = config.enabled || config.proxy_exit != null;
   const failed = hasDnsHistory && !!status?.last_apply && !("Reloaded" in status.last_apply);
-  const state = failed ? tr("savedPending") : !config.enabled ? tr("off") : inTun ? tr("pausedTun") : !savedExit ||
+  const protectedTun = config.tun_fake_ip && model.settings.dns_mode === "FakeIp";
+  const state = failed ? tr("savedPending") : !config.enabled ? tr("off") : inTun && !protectedTun ? tr("legacyTunDns") : !savedExit ||
     (config.proxy_exit && status?.health?.exits?.[config.proxy_exit]?.status !== undefined &&
       status.health.exits[config.proxy_exit]?.status !== "Ok") ? tr("exitUnavailable")
     : status?.core !== "Running" ? tr("savedPending") : t("dnsDiversion.activeExit", { name: savedExit.label });
@@ -57,7 +58,7 @@ export function DnsDiversion({model, status, busy, save, describeError}: Props) 
     if (!draft || pending.current) return;
     const current = draft.proxy_exit;
     if (draft.enabled && !exits.some(e => e.value === current) &&
-      !(config.enabled && config.proxy_exit === current)) {
+      !(config.enabled && config.proxy_exit === current && (!draft.tun_fake_ip || config.tun_fake_ip))) {
       setError(tr("selectExitError")); return;
     }
     pending.current = true;
@@ -87,6 +88,9 @@ export function DnsDiversion({model, status, busy, save, describeError}: Props) 
       <div style={{display:"grid", gap:12}}>
         <Checkbox checked={draft.enabled} disabled={busy} onChange={e => change("enabled", !!e.target.checked)}>{tr("enable")}</Checkbox>
         <Typography.Text type="secondary">{tr("intro")}</Typography.Text>
+        <Checkbox checked={draft.tun_fake_ip} disabled={busy || !draft.enabled}
+          onChange={e => change("tun_fake_ip", !!e.target.checked)}>{tr("tunFakeIp")}</Checkbox>
+        <Typography.Text type="secondary">{tr("tunFakeIpDescription")}</Typography.Text>
         <label><span id={id + "-exit"}>{tr("proxyExit")}</span><Select aria-labelledby={id + "-exit"} style={{width:"100%"}}
           disabled={busy || !draft.enabled} placeholder={tr("exitPlaceholder")} optionList={exits}
           value={draft.proxy_exit ?? undefined} onChange={v => change("proxy_exit",String(v))}/></label>

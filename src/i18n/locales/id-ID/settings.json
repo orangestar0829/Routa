@@ -17,7 +17,10 @@
     "directDns": "Direct DNS",
     "bootstrapDns": "Proxy-node bootstrap DNS",
     "suffixes": "Direct domain suffixes (one per line)",
-    "domesticDomains": "Use direct DNS for Chinese domains (requires geosite data)"
+    "domesticDomains": "Use direct DNS for Chinese domains (requires geosite data)",
+    "legacyTunDns": "TUN menggunakan pengaturan DNS yang ada",
+    "tunFakeIp": "Gunakan DNS terlindungi di TUN (Fake-IP)",
+    "tunFakeIpDescription": "Berlaku hanya jika TUN manual atau aplikasi sudah aktif dan menggunakan Fake-IP. DNS sistem tetap digunakan bila dipilih."
   },
   "language": {
     "label": "Bahasa",

@@ -12,7 +12,8 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 // v17 additionally supports domain-keyword routing.
 // v18 adds TCP-only chain listeners and bounded UDP dispatch rules.
 // v19 adds protected DNS configuration and confirmed core retirement.
-pub const PROTO_VERSION: u32 = 19;
+// v20 adds bounded, opt-in protected Fake-IP DNS for active TUN.
+pub const PROTO_VERSION: u32 = 20;
 pub const MAX_LISTENING_OWNER_PORTS: usize = 256;
 pub const PIPE_NAME: &str = r"\\.\pipe\RoutaProcSvc";
 pub const SERVICE_NAME: &str = "RoutaProcSvc";
@@ -676,7 +677,7 @@ mod tests {
 
         let ds = serde_json::to_string(&DesiredState { rules: vec![], routa_pid: 1 }).unwrap();
         assert!(!ds.contains("on_routa_exit"));
-        assert_eq!(PROTO_VERSION, 19);
+        assert_eq!(PROTO_VERSION, 20);
         let pending = Response::CoreStopUnconfirmed { message: "timeout".into() };
         let encoded = encode(&pending).unwrap();
         assert_eq!(decode::<Response>(&encoded[4..]).unwrap(), pending);
