@@ -165,6 +165,8 @@
     "peak": "Tepe {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "Belirli düğüm veya grup",
+    "targetDirectWarning": "Seçilen hedef kullanılamadığında trafik doğrudan gider.",
     "matcherLabel": "Eşleşme türü",
     "valueLabel": "Eşleşme değeri",
     "actionLabel": "Eylem",

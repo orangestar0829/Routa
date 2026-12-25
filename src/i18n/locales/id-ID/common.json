@@ -165,6 +165,8 @@
     "peak": "Puncak {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "Node atau grup tertentu",
+    "targetDirectWarning": "Lalu lintas akan langsung jika target yang dipilih tidak tersedia.",
     "matcherLabel": "Jenis pencocokan",
     "valueLabel": "Nilai pencocokan",
     "actionLabel": "Tindakan",

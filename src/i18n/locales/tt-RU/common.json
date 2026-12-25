@@ -165,6 +165,8 @@
     "peak": "Пик {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "Билгеле төен яки төркем",
+    "targetDirectWarning": "Сайланган максат эшләмәсә, трафик турыдан-туры китә.",
     "matcherLabel": "Туры килү төре",
     "valueLabel": "Туры килү кыйммәте",
     "actionLabel": "Гамәл",

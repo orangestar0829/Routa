@@ -165,6 +165,8 @@
     "peak": "Spitze {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "Bestimmter Knoten oder Gruppe",
+    "targetDirectWarning": "Ist das ausgewählte Ziel nicht verfügbar, wird der Verkehr direkt geleitet.",
     "matcherLabel": "Regeltyp",
     "valueLabel": "Vergleichswert",
     "actionLabel": "Aktion",

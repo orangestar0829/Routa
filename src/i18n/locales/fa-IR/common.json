@@ -165,6 +165,8 @@
     "peak": "اوج {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "گره یا گروه مشخص",
+    "targetDirectWarning": "اگر مقصد انتخاب‌شده در دسترس نباشد، ترافیک مستقیم ارسال می‌شود.",
     "matcherLabel": "نوع تطبیق",
     "valueLabel": "مقدار تطبیق",
     "actionLabel": "عمل",

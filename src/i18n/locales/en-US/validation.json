@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "Please edit app rules on the Apps page"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "Select a valid node or group for the rule",
+    "InvalidUnmatchedTarget": "Default action must be Proxy, Direct, or Reject",
     "InvalidRoutingValue": "Invalid rule value: {{value}}",
     "ProviderFormatMismatch": "MRS requires a domain or IP CIDR provider",
     "ProviderUrlInvalid": "A rule provider requires an HTTP(S) URL without credentials or fragment",

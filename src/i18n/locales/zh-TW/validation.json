@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "應用程式的規則請在應用程式頁修改"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "請選擇規則使用的有效節點或群組",
+    "InvalidUnmatchedTarget": "未匹配去向只可選擇連接埠預設、直連或阻擋",
     "InvalidRoutingValue": "無效規則值：{{value}}",
     "ProviderFormatMismatch": "MRS 只支援網域或 IP CIDR 規則集",
     "ProviderUrlInvalid": "規則集須使用不含帳號密碼或片段的 HTTP(S) 網址",

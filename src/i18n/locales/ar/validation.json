@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "يرجى تعديل قواعد التطبيق من صفحة التطبيقات"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "اختر عقدة أو مجموعة صالحة للقاعدة",
+    "InvalidUnmatchedTarget": "يجب أن يكون الإجراء الافتراضي وكيلاً أو اتصالاً مباشراً أو رفضاً",
     "InvalidRoutingValue": "قيمة قاعدة غير صالحة: {{value}}",
     "ProviderFormatMismatch": "يدعم MRS قواعد النطاق أو IP CIDR فقط",
     "ProviderUrlInvalid": "يلزم عنوان HTTP(S) بلا بيانات اعتماد ولا جزء مرجعي",

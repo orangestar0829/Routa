@@ -165,6 +165,8 @@
     "peak": "Пик {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "Конкретный узел или группа",
+    "targetDirectWarning": "Если выбранный узел недоступен, трафик пойдёт напрямую.",
     "matcherLabel": "Тип совпадения",
     "valueLabel": "Значение",
     "actionLabel": "Действие",

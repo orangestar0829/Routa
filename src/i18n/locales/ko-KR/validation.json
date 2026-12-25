@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "앱 규칙은 앱 페이지에서 수정하세요"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "규칙에 유효한 노드 또는 그룹을 선택하세요",
+    "InvalidUnmatchedTarget": "기본 동작은 프록시, 직접 연결 또는 거부여야 합니다",
     "InvalidRoutingValue": "잘못된 규칙 값: {{value}}",
     "ProviderFormatMismatch": "MRS는 도메인 또는 IP CIDR 규칙만 지원합니다",
     "ProviderUrlInvalid": "인증 정보나 프래그먼트가 없는 HTTP(S) URL이 필요합니다",

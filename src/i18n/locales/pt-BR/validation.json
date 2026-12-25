@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "Edite regras de aplicativos na página Aplicativos"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "Selecione um nó ou grupo válido para a regra",
+    "InvalidUnmatchedTarget": "A ação padrão deve ser Proxy, Direto ou Rejeitar",
     "InvalidRoutingValue": "Valor de regra inválido: {{value}}",
     "ProviderFormatMismatch": "MRS requer regras de domínio ou IP CIDR",
     "ProviderUrlInvalid": "É necessária uma URL HTTP(S) sem credenciais nem fragmento",

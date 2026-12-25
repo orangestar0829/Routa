@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "アプリのルールはアプリ画面で変更してください"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "ルールに有効なノードまたはグループを選択してください",
+    "InvalidUnmatchedTarget": "既定の動作はプロキシ、直接接続、拒否のいずれかです",
     "InvalidRoutingValue": "無効なルール値：{{value}}",
     "ProviderFormatMismatch": "MRS はドメインまたは IP CIDR のルールのみをサポートします",
     "ProviderUrlInvalid": "認証情報やフラグメントを含まない HTTP(S) URL が必要です",

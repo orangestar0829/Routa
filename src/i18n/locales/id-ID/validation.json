@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "Edit aturan aplikasi melalui halaman Aplikasi"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "Pilih node atau grup yang valid untuk aturan",
+    "InvalidUnmatchedTarget": "Tindakan bawaan harus Proxy, Langsung, atau Tolak",
     "InvalidRoutingValue": "Nilai aturan tidak valid: {{value}}",
     "ProviderFormatMismatch": "MRS hanya mendukung aturan domain atau IP CIDR",
     "ProviderUrlInvalid": "Perlu URL HTTP(S) tanpa kredensial atau fragmen",

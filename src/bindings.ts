@@ -678,7 +678,7 @@ async updateInstall() : Promise<Result<null, BackendError>> {
 
 /** user-defined types **/
 
-export type AffectedRef = { Direct: string } | { NodeGroup: string } | "NodeMonitor"
+export type AffectedRef = { Direct: string } | { NodeGroup: string } | "NodeMonitor" | { SharedRule: number }
 export type AppConfigDraft = { id: string | null; name: string; launch_path: string | null; processes: string[]; on_fault: FaultPolicy; reset_on_change: boolean; interface: InterfaceGuid | null; target: RuleTarget | null; 
 /**
  * 若提供，则在单事务中将对应手动进程分流规则原子转换为该应用并移除原手动规则。
@@ -1030,7 +1030,7 @@ export type ProxyMode =
  * Everything goes direct; the saved exit and rules are kept.
  */
 "Direct"
-export type ProxyProblem = "ProviderNameInvalid" | "ProviderUrlInvalid" | "ProviderFormatMismatch" | { InvalidRoutingValue: { value: string } } | "InvalidNodeId" | "DuplicateNodeId" | "MustBeObject" | "MissingType" | "TailscaleUseTailscalePage" | "MissingName" | "HostnameEmpty" | { InvalidDomainOrCidr: { value: string } }
+export type ProxyProblem = "ProviderNameInvalid" | "ProviderUrlInvalid" | "ProviderFormatMismatch" | { InvalidRoutingValue: { value: string } } | "InvalidRuleTarget" | "InvalidUnmatchedTarget" | "InvalidNodeId" | "DuplicateNodeId" | "MustBeObject" | "MissingType" | "TailscaleUseTailscalePage" | "MissingName" | "HostnameEmpty" | { InvalidDomainOrCidr: { value: string } }
 /**
  * Bytes per second.
  */
@@ -1039,12 +1039,14 @@ export type Rate = { up: number; down: number }
  * Concrete UI/service display language resolved from user preference and OS locale.
  */
 export type ResolvedLanguage = "ZhCn" | "ZhTw" | "EnUs" | "RuRu" | "FaIr" | "TtRu" | "IdId" | "Ar" | "KoKr" | "TrTr" | "DeDe" | "EsEs" | "JaJp" | "PtBr"
-export type RuleAction = "Proxy" | "Direct" | "Reject"
-export type RuleMatch = "Domain" | "DomainSuffix" | "Ipv4Cidr" | "Geosite" | "Geoip" | "RuleSet"
+export type RuleAction = "Proxy" | "Direct" | "Reject" | { Target: { target: ExitMember; unavailable?: RuleUnavailable } }
+export type RuleMatch = "Domain" | "DomainSuffix" | "DomainKeyword" | "Ipv4Cidr" | "Ipv6Cidr" | "Geosite" | "Geoip" | "RuleSet" | "ProcessName" | "ProcessPath"
 
 export type RuleProviderBehavior = "Domain" | "IpCidr" | "Classical"
 
 export type RuleProviderFormat = "Yaml" | "Text" | "Mrs"
+
+export type RuleUnavailable = "Reject" | "Direct"
 
 export type SharedRule = { enabled: boolean; matcher: RuleMatch; value: string; action: RuleAction }
 

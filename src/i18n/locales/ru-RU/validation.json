@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "Измените правила приложения на странице «Приложения»"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "Выберите действительный узел или группу для правила",
+    "InvalidUnmatchedTarget": "Действие по умолчанию должно быть Proxy, Direct или Reject",
     "InvalidRoutingValue": "Недопустимое значение правила: {{value}}",
     "ProviderFormatMismatch": "MRS поддерживает только доменные правила и IP CIDR",
     "ProviderUrlInvalid": "Требуется HTTP(S)-адрес без учётных данных и фрагмента",

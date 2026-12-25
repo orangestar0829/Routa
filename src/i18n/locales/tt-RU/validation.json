@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "Кушымта кагыйдәләрен Кушымталар битендә үзгәртегез"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "Кагыйдә өчен дөрес төен яки төркем сайлагыз",
+    "InvalidUnmatchedTarget": "Килешенгән гамәл Proxy, Direct яки Reject булырга тиеш",
     "InvalidRoutingValue": "Кагыйдә кыйммәте дөрес түгел: {{value}}",
     "ProviderFormatMismatch": "MRS домен яки IP CIDR кагыйдәләрен генә хуплый",
     "ProviderUrlInvalid": "Таныклык мәгълүматлары һәм фрагмент булмаган HTTP(S) адресы кирәк",

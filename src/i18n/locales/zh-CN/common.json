@@ -165,6 +165,8 @@
     "peak": "峰值 {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "指定节点或组",
+    "targetDirectWarning": "所选出口不可用时流量会直连。",
     "matcherLabel": "匹配类型",
     "valueLabel": "匹配内容",
     "actionLabel": "处理方式",

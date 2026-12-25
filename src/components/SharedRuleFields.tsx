@@ -1,11 +1,12 @@
+import { RuleActionSelect } from "./RuleActionSelect";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Input, Select, Space, Typography } from "@douyinfe/semi-ui-19";
-import type { PortRule, SharedRuleProvider } from "../bindings";
-import { RULE_ACTIONS, RULE_MATCHERS, RULE_VALUE_EXAMPLES, actionLabel, matcherLabel } from "../lib/sharedRouting";
+import type { Model, PortRule, SharedRuleProvider } from "../bindings";
+import { RULE_MATCHERS, ruleValueExample, matcherLabel } from "../lib/sharedRouting";
 
-export function RuleFields({ rule, providers, onChange }: {
-  rule: PortRule; providers: SharedRuleProvider[]; onChange: (rule: PortRule) => void;
+export function RuleFields({ rule, providers, model, onChange }: {
+  model?: Model; rule: PortRule; providers: SharedRuleProvider[]; onChange: (rule: PortRule) => void;
 }) {
   const { t } = useTranslation("common");
   const id = useId();
@@ -18,10 +19,9 @@ export function RuleFields({ rule, providers, onChange }: {
     {rule.matcher === "RuleSet" ? <Select aria-labelledby={id + "-value"} placeholder={t("routingEditor.providerPlaceholder")} value={rule.value || undefined}
       optionList={providers.map(p => ({ value: p.name, label: p.name }))}
       onChange={v => onChange({ ...rule, value: String(v) })}/>
-      : <Input aria-labelledby={id + "-value"} value={rule.value} placeholder={RULE_VALUE_EXAMPLES[rule.matcher]}
+      : <Input aria-labelledby={id + "-value"} value={rule.value} placeholder={ruleValueExample(rule.matcher)}
         onChange={value => onChange({ ...rule, value: value.trim() })}/>}
-    <Select aria-labelledby={id + "-action"} value={rule.action} optionList={RULE_ACTIONS.map(([value]) => ({ value, label: actionLabel(value) }))}
-      onChange={v => onChange({ ...rule, action: v as PortRule["action"] })} />
+    <RuleActionSelect model={model} labelId={id + "-action"} action={rule.action} onChange={action=>onChange({...rule,action})}/>
     {rule.matcher === "RuleSet" && !providers.length && <Typography.Text type="secondary">{t("routingEditor.emptyProviders")}</Typography.Text>}
   </Space></>;
 }

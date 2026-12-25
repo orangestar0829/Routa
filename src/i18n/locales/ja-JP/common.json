@@ -165,6 +165,8 @@
     "peak": "ピーク {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "特定のノードまたはグループ",
+    "targetDirectWarning": "選択した接続先が利用できない場合は直接接続します。",
     "matcherLabel": "一致の種類",
     "valueLabel": "一致する値",
     "actionLabel": "処理",

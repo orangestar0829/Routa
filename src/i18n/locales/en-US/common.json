@@ -165,6 +165,8 @@
     "peak": "Peak {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "Specific node or group",
+    "targetDirectWarning": "Traffic goes directly if the selected target is unavailable.",
     "matcherLabel": "Match type",
     "valueLabel": "Match value",
     "actionLabel": "Action",

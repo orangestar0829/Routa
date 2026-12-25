@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "Lütfen uygulama kurallarını Uygulamalar sayfasında düzenleyin"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "Kural için geçerli bir düğüm veya grup seçin",
+    "InvalidUnmatchedTarget": "Varsayılan işlem Proxy, Doğrudan veya Reddet olmalıdır",
     "InvalidRoutingValue": "Geçersiz kural değeri: {{value}}",
     "ProviderFormatMismatch": "MRS yalnızca alan adı veya IP CIDR kurallarını destekler",
     "ProviderUrlInvalid": "Kimlik bilgisi veya parça içermeyen bir HTTP(S) adresi gerekir",

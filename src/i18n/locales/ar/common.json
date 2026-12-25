@@ -165,6 +165,8 @@
     "peak": "الذروة {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "عقدة أو مجموعة محددة",
+    "targetDirectWarning": "تمر حركة المرور مباشرة إذا لم تكن الوجهة المحددة متاحة.",
     "matcherLabel": "نوع المطابقة",
     "valueLabel": "قيمة المطابقة",
     "actionLabel": "الإجراء",

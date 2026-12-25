@@ -251,6 +251,8 @@ fn rules(v: &Value, providers: Option<&Object>, extended: bool) -> Result<()> {
         let kind = tokens.next().unwrap_or("");
         let args: Vec<_> = tokens.collect();
         let ok = match kind {
+            "DOMAIN-KEYWORD" if extended => args.len() == 2 && args[0].len() <= 253
+                && args[0].bytes().any(|b| b.is_ascii_alphanumeric()) && args[0].bytes().all(|b| b.is_ascii_alphanumeric() || b".-".contains(&b)),
             "RULE-SET" if extended => args.len() == 2 && providers.is_some_and(|p| p.contains_key(args[0])),
             "GEOIP" if extended => args.len() == 2 && valid_provider_name(args[0]),
             "GEOSITE" if extended => args.len() == 2 && args[0].len() <= 128 && args[0].split('@').all(|s| {
@@ -438,6 +440,15 @@ mod tests {
             "dns":{"enhanced-mode":"fake-ip","fake-ip-filter-mode":"rule","fake-ip-filter":["DOMAIN-SUFFIX,local,real-ip","MATCH,fake-ip"]}
         });
         assert!(render(config, 9090, "test").is_ok());
+    }
+
+    #[test]
+    fn managed_domain_keyword_matches_only_expected_shape() {
+        assert!(rules(&json!(["DOMAIN-KEYWORD,example,REJECT"]), None, true).is_ok());
+        assert!(rules(&json!(["DOMAIN-KEYWORD,example,REJECT"]), None, false).is_err());
+        for invalid in ["DOMAIN-KEYWORD,,REJECT", "DOMAIN-KEYWORD,.,REJECT", "DOMAIN-KEYWORD,x,REJECT,extra", "DOMAIN-KEYWORD,x y,REJECT"] {
+            assert!(rules(&json!([invalid]), None, true).is_err());
+        }
     }
 
     #[test]

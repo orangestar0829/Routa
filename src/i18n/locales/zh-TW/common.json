@@ -165,6 +165,8 @@
     "peak": "峰值 {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "指定節點或群組",
+    "targetDirectWarning": "所選出口無法使用時流量會直連。",
     "matcherLabel": "比對類型",
     "valueLabel": "比對內容",
     "actionLabel": "處理方式",

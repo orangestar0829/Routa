@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "App-Regeln bitte auf der Seite „Apps“ bearbeiten"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "Wählen Sie einen gültigen Knoten oder eine Gruppe",
+    "InvalidUnmatchedTarget": "Die Standardaktion muss Proxy, Direkt oder Ablehnen sein",
     "InvalidRoutingValue": "Ungültiger Regelwert: {{value}}",
     "ProviderFormatMismatch": "MRS benötigt einen Domain- oder IP-CIDR-Regelsatz",
     "ProviderUrlInvalid": "Eine HTTP(S)-URL ohne Zugangsdaten oder Fragment ist erforderlich",

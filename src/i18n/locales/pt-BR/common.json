@@ -165,6 +165,8 @@
     "peak": "Pico {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "Nó ou grupo específico",
+    "targetDirectWarning": "O tráfego irá diretamente se o destino selecionado estiver indisponível.",
     "matcherLabel": "Tipo de correspondência",
     "valueLabel": "Valor de correspondência",
     "actionLabel": "Ação",

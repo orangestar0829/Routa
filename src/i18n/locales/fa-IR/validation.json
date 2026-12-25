@@ -24,6 +24,8 @@
     "AppRuleEditInAppsPage": "لطفاً قوانین برنامه را در صفحه برنامه‌ها ویرایش کنید"
   },
   "proxyProblem": {
+    "InvalidRuleTarget": "یک گره یا گروه معتبر برای قانون انتخاب کنید",
+    "InvalidUnmatchedTarget": "عمل پیش‌فرض باید پراکسی، مستقیم یا رد باشد",
     "InvalidRoutingValue": "مقدار قانون نامعتبر است: {{value}}",
     "ProviderFormatMismatch": "MRS فقط از قوانین دامنه یا IP CIDR پشتیبانی می‌کند",
     "ProviderUrlInvalid": "نشانی HTTP(S) نباید شامل اطلاعات ورود یا بخش fragment باشد",

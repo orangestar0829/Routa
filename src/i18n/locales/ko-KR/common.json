@@ -165,6 +165,8 @@
     "peak": "최고 {{rate}}"
   },
   "routingEditor": {
+    "targetAction": "특정 노드 또는 그룹",
+    "targetDirectWarning": "선택한 대상이 사용 불가능하면 트래픽이 직접 연결됩니다.",
     "matcherLabel": "일치 유형",
     "valueLabel": "일치 값",
     "actionLabel": "동작",

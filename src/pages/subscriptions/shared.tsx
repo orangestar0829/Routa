@@ -368,6 +368,7 @@ export function SubscriptionFormModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation("subscriptions");
+  const { t: commonT } = useTranslation("common");
   const { data: model } = useModel();
   const saveSub = useSaveSubscription({ errorFeedback: "local" });
   const subCmds = useSubscriptionCommands();
@@ -651,6 +652,7 @@ export function SubscriptionFormModal({
                       if ("NodeGroup" in item) {
                         return t("usage.nodeGroup", { name: item.NodeGroup });
                       }
+                      if ("SharedRule" in item) return commonT("nav.sharedRouting") + " #" + item.SharedRule;
                       return item.Direct;
                     })
                     .join(t("listSep")),
