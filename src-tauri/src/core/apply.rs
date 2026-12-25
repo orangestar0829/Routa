@@ -1200,7 +1200,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || { Ok(()) },
             )
             .await;
         assert_eq!(
@@ -1221,7 +1221,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || { Ok(()) },
             )
             .await;
         assert_eq!(
