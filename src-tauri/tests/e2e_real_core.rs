@@ -801,7 +801,12 @@ async fn exercise_chain(with_middle: bool) {
     let (tx, mut rx) = mpsc::channel(1024);
     tokio::spawn(async move { while rx.recv().await.is_some() {} });
     let rt = Runtime::new(
-        store, Arc::new(WindowsInterfaces), launcher_for, api_for, Arc::new(WindowsPortOwners), tx,
+        store,
+        default_interfaces(),
+        launcher_for,
+        api_for,
+        default_port_owners(),
+        tx,
     );
     drop((routed_socket, control_socket, ctrl_socket, fixed_socket));
     rt.start().await.expect("start real core with chain");
