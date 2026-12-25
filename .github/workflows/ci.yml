@@ -53,6 +53,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Check optional Tsubasa bridge (no external binary or network)
+        timeout-minutes: 2
+        run: python -m unittest discover -s scripts -p test_tsubasa_bridge.py
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
           version: '10'
@@ -96,6 +99,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Check optional Tsubasa bridge (no external binary or network)
+        timeout-minutes: 2
+        run: python3 -m unittest discover -s scripts -p test_tsubasa_bridge.py
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
           version: '10'
@@ -149,6 +155,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Check optional Tsubasa bridge (no external binary or network)
+        timeout-minutes: 2
+        run: python3 -m unittest discover -s scripts -p test_tsubasa_bridge.py
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
           version: '10'
