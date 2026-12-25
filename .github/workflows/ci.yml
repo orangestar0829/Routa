@@ -2,48 +2,15 @@ name: CI
 
 on:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    branches: ['package/v101-preview-bbf18ab']
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
-  frontend:
-    name: Frontend tests and build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-        with:
-          version: '10'
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24'
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Type check
-        run: pnpm typecheck
-      - name: Frontend tests
-        run: pnpm test
-      - name: Frontend production build
-        run: node scripts/build-frontend.mjs
-
   windows:
-    name: Windows tests and build
+    name: Package verified Windows preview
     runs-on: windows-2022
     timeout-minutes: 60
     defaults:
@@ -52,10 +19,11 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: bbf18ab1caa0dae24b9dd5d0d2c7a4e5a17dc834
           persist-credentials: false
-      - name: Check optional Tsubasa bridge (no external binary or network)
-        timeout-minutes: 2
-        run: python -m unittest discover -s scripts -p test_tsubasa_bridge.py
+      - name: Verify exact source
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne 'bbf18ab1caa0dae24b9dd5d0d2c7a4e5a17dc834') { throw 'Unexpected source commit.' }
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
         with:
           version: '10'
@@ -75,123 +43,35 @@ jobs:
         run: node scripts/prebuild.mjs --target x86_64-pc-windows-msvc --locked
       - name: Build artifact regression tests
         run: node --test scripts/build-artifacts.test.mjs scripts/updater-manifest.test.mjs scripts/release-channels.test.mjs
-      - name: Rust tests
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --workspace
-      - name: Test the desktop with the managed core
-        run: ./scripts/test-managed-core-ci.ps1
-      - name: Real mihomo integration test
-        timeout-minutes: 10
-        env:
-          MIHOMO_BIN: ${{ github.workspace }}\src-tauri\binaries\mihomo-x86_64-pc-windows-msvc.exe
-          # Ensure curl sends loopback requests through the test's proxy.
-          NO_PROXY: ''
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --test e2e_real_core -- --ignored --nocapture
       - name: Build Windows installer
         run: ./node_modules/.bin/tauri.cmd build --bundles nsis -- --locked
       - name: Verify installed payload and build fingerprints
         run: node scripts/verify-installer.mjs
-
-  linux:
-    name: Linux tests and build check
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - name: Check optional Tsubasa bridge (no external binary or network)
-        timeout-minutes: 2
-        run: python3 -m unittest discover -s scripts -p test_tsubasa_bridge.py
-      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-        with:
-          version: '10'
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24'
-          cache: pnpm
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: stable
-      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
-        with:
-          workspaces: src-tauri -> target
-      - name: Install Linux system libraries
+      - name: Record exact build and installer checksum
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libssl-dev \
-            pkg-config \
-            build-essential \
-            patchelf
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Build artifact regression tests
-        run: node --test scripts/build-artifacts.test.mjs scripts/updater-manifest.test.mjs scripts/release-channels.test.mjs
-      - name: Prepare mihomo core and process-routing service
-        run: node scripts/prebuild.mjs --target x86_64-unknown-linux-gnu --locked
-      - name: Build frontend and verify artifacts
-        run: |
-          node scripts/build-frontend.mjs
-          node scripts/verify-build.mjs
-      - name: Rust tests
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --workspace
-      - name: Real mihomo integration test
-        timeout-minutes: 10
-        env:
-          MIHOMO_BIN: ${{ github.workspace }}/src-tauri/binaries/routa-mihomo-x86_64-unknown-linux-gnu
-          NO_PROXY: ''
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --test e2e_real_core -- --ignored --nocapture
-      - name: Rust check (bins and tests)
-        run: cargo check --locked --manifest-path src-tauri/Cargo.toml --workspace --bins --tests
-
-  macos:
-    name: macOS tests and dual-arch build check
-    runs-on: macos-15
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+          $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'src-tauri/target' }
+          $files = @(Get-ChildItem -LiteralPath (Join-Path $target 'release/bundle/nsis') -File -Filter '*-setup.exe')
+          if ($files.Count -ne 1) { throw 'Expected exactly one verified NSIS installer.' }
+          $out = New-Item -ItemType Directory -Path 'routa-clean-vm-preview'
+          $installer = Join-Path $out.FullName 'Routa-1.0.1-preview-bbf18ab-x64-setup.exe'
+          Copy-Item -LiteralPath $files[0].FullName -Destination $installer
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          $line = "$hash  Routa-1.0.1-preview-bbf18ab-x64-setup.exe"
+          Set-Content -Encoding ascii -LiteralPath (Join-Path $out.FullName 'SHA256SUMS.txt') -Value $line
+          @(
+            'Routa v1.0.1 unofficial test build for a disposable, clean Windows VM.'
+            'Unsigned NSIS installer; installation, service name and configuration are not isolated from existing Routa.'
+            'Do not install over production Routa or copy production configuration or credentials.'
+            'Source commit: bbf18ab1caa0dae24b9dd5d0d2c7a4e5a17dc834'
+            'Source validated by CI #25 (Windows, Linux, frontend; macOS not run).'
+            'No GitHub Release. Optional Tsubasa bridge is not an integrated core or bundled client.'
+          ) | Set-Content -Encoding utf8 -LiteralPath (Join-Path $out.FullName 'READ-ME-FIRST.txt')
+          Write-Output $line
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $line
+      - name: Upload preview test package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          persist-credentials: false
-      - name: Check optional Tsubasa bridge (no external binary or network)
-        timeout-minutes: 2
-        run: python3 -m unittest discover -s scripts -p test_tsubasa_bridge.py
-      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-        with:
-          version: '10'
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24'
-          cache: pnpm
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: stable
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
-        with:
-          workspaces: src-tauri -> target
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Build artifact regression tests
-        run: node --test scripts/build-artifacts.test.mjs scripts/updater-manifest.test.mjs scripts/release-channels.test.mjs
-      - name: Prepare mihomo cores and process-routing services (arm64 + x64)
-        run: |
-          node scripts/prebuild.mjs --target aarch64-apple-darwin --locked
-          node scripts/prebuild.mjs --target x86_64-apple-darwin --locked
-      - name: Build frontend and verify dual-arch artifacts
-        run: |
-          node scripts/build-frontend.mjs
-          TARGET=aarch64-apple-darwin node scripts/verify-build.mjs
-          TARGET=x86_64-apple-darwin node scripts/verify-build.mjs
-      - name: Rust tests (aarch64-apple-darwin)
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --workspace --target aarch64-apple-darwin
-      - name: Real mihomo integration test (aarch64-apple-darwin)
-        timeout-minutes: 10
-        env:
-          MIHOMO_BIN: ${{ github.workspace }}/src-tauri/binaries/routa-mihomo-aarch64-apple-darwin
-          NO_PROXY: ''
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --target aarch64-apple-darwin --test e2e_real_core -- --ignored --nocapture
-      - name: Rust check (x86_64-apple-darwin)
-        run: cargo check --locked --manifest-path src-tauri/Cargo.toml --workspace --target x86_64-apple-darwin --bins --tests
+          name: Routa-Windows-preview-bbf18ab
+          path: routa-clean-vm-preview/
+          if-no-files-found: error
+          retention-days: 7
