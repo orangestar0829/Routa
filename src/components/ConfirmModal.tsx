@@ -12,6 +12,7 @@ export function ConfirmDeleteModal({
   confirmLabel,
   danger = true,
   loading = false,
+  disabled = false,
   onConfirm,
   onCancel,
 }: {
@@ -23,6 +24,7 @@ export function ConfirmDeleteModal({
   confirmLabel?: string;
   danger?: boolean;
   loading?: boolean;
+  disabled?: boolean;
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
 }) {
@@ -42,6 +44,7 @@ export function ConfirmDeleteModal({
           <Button
             theme="solid"
             type={danger ? "danger" : "primary"}
+            disabled={disabled}
             loading={loading}
             onClick={() => void onConfirm()}
           >

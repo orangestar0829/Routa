@@ -60,6 +60,7 @@ import { expandMembers, memberKey, nodeKey, nodeLabel, proxyNameOf } from "../li
 import { ConfirmDeleteModal } from "../components/ConfirmModal";
 import { FilterBar, FilterEmptyState } from "../components/FilterBar";
 import { DelayBadge } from "../components/DelayBadge";
+import { isProxyChain } from "../lib/proxyChain";
 import { NodePickerModal } from "../components/NodePickerModal";
 import {
   InlineAlert,
@@ -133,7 +134,7 @@ function MemberMultiSelect({
       })),
       {
         label: t("memberSelect.manualNodes"),
-        children: model.manual_nodes.map((n) => ({
+        children: model.manual_nodes.filter((n) => !("Chain" in n.kind)).map((n) => ({
           key: `m:${n.id}`,
           member: { manual_id: n.id } as ExitMember,
           label: n.name,
@@ -735,6 +736,7 @@ export function ListenerFormModal({
           visible
           nested
           title={t("form.pickGroupDefaultTitle")}
+          accepts={(m, ref) => !isProxyChain(m, ref)}
           value={selectedInGroup}
           members={expandedGroupMembers.length ? members : undefined}
           onCancel={() => setPickingGroupNode(false)}

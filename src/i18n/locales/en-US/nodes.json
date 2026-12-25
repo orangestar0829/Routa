@@ -214,5 +214,32 @@
     "parsePreview": "Parse & Preview",
     "parsedCount": "Parsed {{count}} nodes",
     "fallbackNodeName": "Node {{index}}"
+  },
+  "chain": {
+    "label": "Proxy chain",
+    "create": "Add proxy chain",
+    "edit": "Edit proxy chain",
+    "description": "Select 2–8 ordinary nodes in dialing order. The last hop is the exit. Chains support TCP only; matching UDP is blocked.",
+    "first": "Entry hop",
+    "middle": "Intermediate hop",
+    "last": "Exit hop",
+    "preview": "Route preview",
+    "pending": "Hop {{index}} not selected",
+    "selectHop": "Select hop {{index}}",
+    "pickTcp": "Select an ordinary TCP proxy",
+    "moveUp": "Move hop {{index}} up",
+    "moveDown": "Move hop {{index}} down",
+    "removeHop": "Remove hop {{index}}",
+    "addHop": "Add a hop",
+    "unavailable": "Hop {{index}} is unavailable",
+    "count": "A chain must contain 2–8 hops",
+    "duplicate": "A chain cannot repeat the same node",
+    "blockedDelete": "Edit the proxy chains {{names}} to remove or replace this hop before deleting it.",
+    "usage": "Proxy chain \"{{name}}\"",
+    "invalidHop": "Select supported ordinary TCP proxy nodes for every hop",
+    "nested": "Nested proxy chains are not supported",
+    "group": "Proxy chains cannot be members of node or strategy groups",
+    "batch": "Use the proxy chain editor to edit this node",
+    "dangling": "Proxy chain \"{{chain}}\" still references node {{node}}"
   }
 }

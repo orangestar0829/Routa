@@ -214,5 +214,32 @@
     "parsePreview": "Analisar e Visualizar",
     "parsedCount": "{{count}} nós analisados",
     "fallbackNodeName": "Nó {{index}}"
+  },
+  "chain": {
+    "label": "Cadeia de proxies",
+    "create": "Adicionar cadeia de proxies",
+    "edit": "Editar cadeia de proxies",
+    "description": "Selecione de 2 a 8 nós comuns na ordem de conexão. O último é a saída. A cadeia aceita apenas TCP; UDP correspondente é bloqueado.",
+    "first": "Salto de entrada",
+    "middle": "Salto intermediário",
+    "last": "Salto de saída",
+    "preview": "Prévia da rota",
+    "pending": "Salto {{index}} não selecionado",
+    "selectHop": "Selecionar salto {{index}}",
+    "pickTcp": "Selecionar proxy TCP comum",
+    "moveUp": "Mover salto {{index}} para cima",
+    "moveDown": "Mover salto {{index}} para baixo",
+    "removeHop": "Remover salto {{index}}",
+    "addHop": "Adicionar salto",
+    "unavailable": "O salto {{index}} não está disponível",
+    "count": "Uma cadeia deve conter de 2 a 8 saltos",
+    "duplicate": "Uma cadeia não pode repetir um nó",
+    "blockedDelete": "Edite as cadeias {{names}} para remover ou substituir este salto antes de excluí-lo.",
+    "usage": "Cadeia de proxies \"{{name}}\"",
+    "invalidHop": "Selecione proxies TCP comuns compatíveis para cada salto",
+    "nested": "Cadeias aninhadas não são compatíveis",
+    "group": "Cadeias não podem participar de grupos de nós ou estratégias",
+    "batch": "Use o editor de cadeias de proxies",
+    "dangling": "A cadeia \"{{chain}}\" ainda referencia o nó {{node}}"
   }
 }

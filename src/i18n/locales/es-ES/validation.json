@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Crea los nodos de Tailscale en la página de Tailscale",
     "MissingName": "Falta name",
     "HostnameEmpty": "hostname no puede estar vacío",
-    "InvalidDomainOrCidr": "Regla de dominio / IPv4 CIDR no válida: {{value}}"
+    "InvalidDomainOrCidr": "Regla de dominio / IPv4 CIDR no válida: {{value}}",
+    "ChainHopCount": "Una cadena debe contener de 2 a 8 saltos",
+    "ChainDuplicateHop": "Una cadena no puede repetir nodos",
+    "ChainInvalidHop": "Selecciona proxies TCP normales compatibles para cada salto",
+    "ChainNested": "No se admiten cadenas anidadas",
+    "ChainGroupUnsupported": "Las cadenas no pueden pertenecer a grupos de nodos o estrategias",
+    "ChainBatchEditOnly": "Usa el editor de cadenas de proxies"
   },
   "exePathProblem": {
     "Empty": "La ruta no puede estar vacía",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "Selecciona primero un nodo de reemplazo para las referencias activas",
     "ReplacementUnavailable": "El nodo de reemplazo no está disponible; elige otro",
     "ReplacementFromOtherSource": "Elige un nodo de reemplazo de otra suscripción o de nodos manuales",
-    "SubscriptionRestoreExpired": "La configuración cambió o expiró el deshacer; añade la suscripción de nuevo"
+    "SubscriptionRestoreExpired": "La configuración cambió o expiró el deshacer; añade la suscripción de nuevo",
+    "ChainHop": "La cadena «{{chain}}» todavía hace referencia al nodo {{node}}"
   }
 }

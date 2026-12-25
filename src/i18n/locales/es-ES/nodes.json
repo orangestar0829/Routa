@@ -214,5 +214,32 @@
     "parsePreview": "Analizar y previsualizar",
     "parsedCount": "{{count}} nodos analizados",
     "fallbackNodeName": "Nodo {{index}}"
+  },
+  "chain": {
+    "label": "Cadena de proxies",
+    "create": "Añadir cadena de proxies",
+    "edit": "Editar cadena de proxies",
+    "description": "Selecciona de 2 a 8 nodos normales en orden de conexión. El último es la salida. Las cadenas solo admiten TCP; el UDP coincidente se bloquea.",
+    "first": "Salto inicial",
+    "middle": "Salto intermedio",
+    "last": "Salto de salida",
+    "preview": "Vista previa de la ruta",
+    "pending": "Salto {{index}} sin seleccionar",
+    "selectHop": "Seleccionar salto {{index}}",
+    "pickTcp": "Seleccionar proxy TCP normal",
+    "moveUp": "Subir salto {{index}}",
+    "moveDown": "Bajar salto {{index}}",
+    "removeHop": "Eliminar salto {{index}}",
+    "addHop": "Añadir salto",
+    "unavailable": "El salto {{index}} no está disponible",
+    "count": "Una cadena debe contener de 2 a 8 saltos",
+    "duplicate": "Una cadena no puede repetir nodos",
+    "blockedDelete": "Edita las cadenas {{names}} para quitar o sustituir este salto antes de eliminarlo.",
+    "usage": "Cadena de proxies «{{name}}»",
+    "invalidHop": "Selecciona proxies TCP normales compatibles para cada salto",
+    "nested": "No se admiten cadenas anidadas",
+    "group": "Las cadenas no pueden pertenecer a grupos de nodos o estrategias",
+    "batch": "Usa el editor de cadenas de proxies",
+    "dangling": "La cadena «{{chain}}» todavía hace referencia al nodo {{node}}"
   }
 }

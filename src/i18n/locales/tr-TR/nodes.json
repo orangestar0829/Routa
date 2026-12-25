@@ -214,5 +214,32 @@
     "parsePreview": "Ayrıştır ve Önizle",
     "parsedCount": "{{count}} düğüm ayrıştırıldı",
     "fallbackNodeName": "Düğüm {{index}}"
+  },
+  "chain": {
+    "label": "Proxy zinciri",
+    "create": "Proxy zinciri ekle",
+    "edit": "Proxy zincirini düzenle",
+    "description": "Bağlantı sırasıyla 2–8 normal düğüm seçin. Son adım çıkıştır. Zincirler yalnızca TCP destekler; eşleşen UDP engellenir.",
+    "first": "Giriş adımı",
+    "middle": "Ara adım",
+    "last": "Çıkış adımı",
+    "preview": "Rota önizlemesi",
+    "pending": "{{index}}. adım seçilmedi",
+    "selectHop": "{{index}}. adımı seç",
+    "pickTcp": "Normal TCP proxy seç",
+    "moveUp": "{{index}}. adımı yukarı taşı",
+    "moveDown": "{{index}}. adımı aşağı taşı",
+    "removeHop": "{{index}}. adımı kaldır",
+    "addHop": "Adım ekle",
+    "unavailable": "{{index}}. adım kullanılamıyor",
+    "count": "Zincir 2–8 adım içermelidir",
+    "duplicate": "Zincir aynı düğümü tekrarlayamaz",
+    "blockedDelete": "Silmeden önce {{names}} zincirlerini düzenleyip bu adımı kaldırın veya değiştirin.",
+    "usage": "Proxy zinciri \"{{name}}\"",
+    "invalidHop": "Her adım için desteklenen normal TCP proxy seçin",
+    "nested": "İç içe proxy zincirleri desteklenmez",
+    "group": "Proxy zincirleri düğüm veya strateji gruplarına eklenemez",
+    "batch": "Proxy zinciri düzenleyicisini kullanın",
+    "dangling": "\"{{chain}}\" zinciri hâlâ {{node}} düğümüne başvuruyor"
   }
 }

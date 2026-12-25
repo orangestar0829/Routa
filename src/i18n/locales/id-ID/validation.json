@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Buat node Tailscale di halaman Tailscale",
     "MissingName": "Field name tidak ada",
     "HostnameEmpty": "Hostname tidak boleh kosong",
-    "InvalidDomainOrCidr": "Aturan domain / IPv4 CIDR tidak valid: {{value}}"
+    "InvalidDomainOrCidr": "Aturan domain / IPv4 CIDR tidak valid: {{value}}",
+    "ChainHopCount": "Rantai harus berisi 2–8 hop",
+    "ChainDuplicateHop": "Rantai tidak boleh mengulang simpul",
+    "ChainInvalidHop": "Pilih proxy TCP biasa yang didukung pada setiap hop",
+    "ChainNested": "Rantai bertingkat tidak didukung",
+    "ChainGroupUnsupported": "Rantai tidak dapat menjadi anggota grup simpul atau strategi",
+    "ChainBatchEditOnly": "Gunakan editor rantai proxy"
   },
   "exePathProblem": {
     "Empty": "Jalur tidak boleh kosong",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "Pilih node pengganti untuk rujukan aktif terlebih dahulu",
     "ReplacementUnavailable": "Node pengganti tidak tersedia; pilih node lain",
     "ReplacementFromOtherSource": "Pilih node pengganti dari langganan lain atau node manual",
-    "SubscriptionRestoreExpired": "Konfigurasi berubah atau urungkan kedaluwarsa; tambahkan kembali langganan"
+    "SubscriptionRestoreExpired": "Konfigurasi berubah atau urungkan kedaluwarsa; tambahkan kembali langganan",
+    "ChainHop": "Rantai \"{{chain}}\" masih merujuk simpul {{node}}"
   }
 }

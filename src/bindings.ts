@@ -678,7 +678,7 @@ async updateInstall() : Promise<Result<null, BackendError>> {
 
 /** user-defined types **/
 
-export type AffectedRef = { Direct: string } | { NodeGroup: string } | "NodeMonitor" | { SharedRule: number }
+export type AffectedRef = { Direct: string } | { NodeGroup: string } | "NodeMonitor" | { SharedRule: number } | { ProxyChain: string }
 export type AppConfigDraft = { id: string | null; name: string; launch_path: string | null; processes: string[]; on_fault: FaultPolicy; reset_on_change: boolean; interface: InterfaceGuid | null; target: RuleTarget | null; 
 /**
  * 若提供，则在单事务中将对应手动进程分流规则原子转换为该应用并移除原手动规则。
@@ -738,7 +738,7 @@ export type CoreStopReason =
  * An apply failed and even the empty config could not be loaded.
  */
 "FailClosed"
-export type DanglingTarget = { RuleProvider: { owner: string; name: string } } | { ManualNodeGroup: { node: string; group_id: string } } | { ListenerExit: { listener: string; exit_id: string } } | { SubscriptionFallbackListener: { subscription: string } } | { SubscriptionFallbackExit: { subscription: string; exit_id: string } } | "ExitNotFound" | "NotGroupMember" | "ExitNotGroup" | "ReplacementIsDeletedNode" | "ShuttingDown" | "SubscriptionPreviewStale" | "SubscriptionUrlDuplicate" | "ReplacementRequired" | "ReplacementUnavailable" | "ReplacementFromOtherSource" | "SubscriptionRestoreExpired"
+export type DanglingTarget = { ChainHop: { chain: string; node: string } } | { RuleProvider: { owner: string; name: string } } | { ManualNodeGroup: { node: string; group_id: string } } | { ListenerExit: { listener: string; exit_id: string } } | { SubscriptionFallbackListener: { subscription: string } } | { SubscriptionFallbackExit: { subscription: string; exit_id: string } } | "ExitNotFound" | "NotGroupMember" | "ExitNotGroup" | "ReplacementIsDeletedNode" | "ShuttingDown" | "SubscriptionPreviewStale" | "SubscriptionUrlDuplicate" | "ReplacementRequired" | "ReplacementUnavailable" | "ReplacementFromOtherSource" | "SubscriptionRestoreExpired"
 /**
  * Latest delay result per proxy name.
  */
@@ -880,7 +880,11 @@ export type ManualNodeKind =
 /**
  * 原样的 mihomo proxy 映射
  */
-{ Proxy: { raw: JsonValue } } | { Tailscale: TailscaleOpts }
+{ Proxy: { raw: JsonValue } } | { Tailscale: TailscaleOpts } |
+/**
+ * Ordered TCP route with an independent stable node ID.
+ */
+{ Chain: ProxyChain }
 export type Model = { subscriptions: Subscription[]; exits: Exit[]; listeners: Listener[]; settings: Settings; manual_nodes: ManualNode[]; node_groups: NodeGroup[]; process_routing: ProcessRouting; shared_rules?: SharedRule[]; shared_rule_providers?: SharedRuleProvider[] }
 /**
  * Why a target failed a round.
@@ -955,8 +959,8 @@ export type NodeRef = { subscription_id: SubscriptionId; name: string } | { manu
  */
 export type ParsedProxy = { raw: JsonValue; 
 /**
- * Keys removed from the paste, a subset of
- * `["interface-name", "routing-mark", "dialer-proxy"]` in that order.
+ * Keys removed from the paste, grouped by `interface-name`,
+ * `routing-mark` and `dialer-proxy`, including alternate spellings.
  */
 stripped: string[] }
 export type PickedExe = { path: string; name: string; exe_path: string; exe_name: string; icon: string | null; app_processes: ProcessEntry[]; rule_processes: ProcessEntry[] }
@@ -1015,6 +1019,10 @@ export type ProcessRuleId = string
  */
 export type ProjectLink = "Website" | "GitHub"
 /**
+ * Physical nodes in TCP dialing order. Only the final hop is the exit.
+ */
+export type ProxyChain = { hops: NodeRef[] }
+/**
  * How the system proxy and TUN forward traffic.
  */
 export type ProxyMode = 
@@ -1030,7 +1038,7 @@ export type ProxyMode =
  * Everything goes direct; the saved exit and rules are kept.
  */
 "Direct"
-export type ProxyProblem = "ProviderNameInvalid" | "ProviderUrlInvalid" | "ProviderFormatMismatch" | { InvalidRoutingValue: { value: string } } | "InvalidRuleTarget" | "InvalidUnmatchedTarget" | "InvalidNodeId" | "DuplicateNodeId" | "MustBeObject" | "MissingType" | "TailscaleUseTailscalePage" | "MissingName" | "HostnameEmpty" | { InvalidDomainOrCidr: { value: string } }
+export type ProxyProblem = "ChainHopCount" | "ChainDuplicateHop" | "ChainInvalidHop" | "ChainNested" | "ChainGroupUnsupported" | "ChainBatchEditOnly" | "ProviderNameInvalid" | "ProviderUrlInvalid" | "ProviderFormatMismatch" | { InvalidRoutingValue: { value: string } } | "InvalidRuleTarget" | "InvalidUnmatchedTarget" | "InvalidNodeId" | "DuplicateNodeId" | "MustBeObject" | "MissingType" | "TailscaleUseTailscalePage" | "MissingName" | "HostnameEmpty" | { InvalidDomainOrCidr: { value: string } }
 /**
  * Bytes per second.
  */

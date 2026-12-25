@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Tailscale ノードは Tailscale 画面で作成してください",
     "MissingName": "name が不足しています",
     "HostnameEmpty": "hostname を入力してください",
-    "InvalidDomainOrCidr": "無効なドメイン / IPv4 CIDR ルール: {{value}}"
+    "InvalidDomainOrCidr": "無効なドメイン / IPv4 CIDR ルール: {{value}}",
+    "ChainHopCount": "チェーンは 2～8 ホップ必要です",
+    "ChainDuplicateHop": "同じノードは複数回使用できません",
+    "ChainInvalidHop": "各ホップに対応する通常の TCP プロキシを選択してください",
+    "ChainNested": "チェーンの入れ子には対応していません",
+    "ChainGroupUnsupported": "チェーンをノードグループや戦略グループに追加できません",
+    "ChainBatchEditOnly": "プロキシチェーンエディターを使用してください"
   },
   "exePathProblem": {
     "Empty": "パスを入力してください",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "使用中のノードに対して先に代替ノードを選択してください",
     "ReplacementUnavailable": "代替ノードが利用できません。別のノードを選択してください",
     "ReplacementFromOtherSource": "他のサブスクリプションまたは手動ノードから代替ノードを選択してください",
-    "SubscriptionRestoreExpired": "設定が変更されたか元に戻す期限が切れました。上書きを防ぐため、再度サブスクリプションを追加してください"
+    "SubscriptionRestoreExpired": "設定が変更されたか元に戻す期限が切れました。上書きを防ぐため、再度サブスクリプションを追加してください",
+    "ChainHop": "チェーン「{{chain}}」がノード {{node}} を参照しています"
   }
 }

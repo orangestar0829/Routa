@@ -302,10 +302,10 @@ export function SchemeGlowGrid({
       ...(n.manual
         ? [
             {
-              label: isTs ? t("menu.tailscaleSettings") : t("menu.editNode"),
+              label: isTs ? t("menu.tailscaleSettings") : "Chain" in n.manual!.kind ? t("chain.edit") : t("menu.editNode"),
               dividerBefore: true,
               onClick: () =>
-                isTs ? callbacks.onEditTailscale(n.manual!) : callbacks.onEditManual(n.manual!),
+                isTs ? callbacks.onEditTailscale(n.manual!) : "Chain" in n.manual!.kind ? callbacks.onEditChain(n.manual!) : callbacks.onEditManual(n.manual!),
             },
             {
               label: t("menu.deleteNode"),

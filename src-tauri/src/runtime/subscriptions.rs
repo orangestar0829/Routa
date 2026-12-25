@@ -132,7 +132,7 @@ impl Runtime {
             {
                 return Err(invalid(crate::model::DanglingTarget::ReplacementUnavailable));
             }
-            review::replace_references(&mut m, &id, Some(&removed), &node);
+            review::replace_references(&mut m, &id, Some(&removed), &node)?;
         }
         normalize(&mut m);
         validate(&m)?;
@@ -181,7 +181,7 @@ impl Runtime {
                         target: crate::model::DanglingTarget::ReplacementFromOtherSource,
                     }]);
                 }
-                review::replace_references(m, &id, None, &node);
+                review::replace_references(m, &id, None, &node)?;
             }
         }
         m.subscriptions.retain(|s| s.id != id);

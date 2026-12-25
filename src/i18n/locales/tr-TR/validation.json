@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Tailscale düğümlerini Tailscale sayfasında oluşturun",
     "MissingName": "name eksik",
     "HostnameEmpty": "hostname boş olamaz",
-    "InvalidDomainOrCidr": "Geçersiz alan adı / IPv4 CIDR kuralı: {{value}}"
+    "InvalidDomainOrCidr": "Geçersiz alan adı / IPv4 CIDR kuralı: {{value}}",
+    "ChainHopCount": "Zincir 2–8 adım içermelidir",
+    "ChainDuplicateHop": "Zincir aynı düğümü tekrarlayamaz",
+    "ChainInvalidHop": "Her adım için desteklenen normal TCP proxy seçin",
+    "ChainNested": "İç içe proxy zincirleri desteklenmez",
+    "ChainGroupUnsupported": "Proxy zincirleri düğüm veya strateji gruplarına eklenemez",
+    "ChainBatchEditOnly": "Proxy zinciri düzenleyicisini kullanın"
   },
   "exePathProblem": {
     "Empty": "Yol boş olamaz",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "Önce etkin başvurular için bir yedek düğüm seçin",
     "ReplacementUnavailable": "Yedek düğüm kullanılamıyor; lütfen başka bir tane seçin",
     "ReplacementFromOtherSource": "Başka bir abonelikten veya manuel düğümlerden bir yedek düğüm seçin",
-    "SubscriptionRestoreExpired": "Yapılandırma değişti veya geri alma süresi doldu; lütfen aboneliği yeniden ekleyin"
+    "SubscriptionRestoreExpired": "Yapılandırma değişti veya geri alma süresi doldu; lütfen aboneliği yeniden ekleyin",
+    "ChainHop": "\"{{chain}}\" zinciri hâlâ {{node}} düğümüne başvuruyor"
   }
 }

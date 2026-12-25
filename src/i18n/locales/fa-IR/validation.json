@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "گره‌های Tailscale را در صفحه Tailscale بسازید",
     "MissingName": "فیلد name وجود ندارد",
     "HostnameEmpty": "فیلد hostname نمی‌تواند خالی باشد",
-    "InvalidDomainOrCidr": "قانون دامنه / IPv4 CIDR نامعتبر است: {{value}}"
+    "InvalidDomainOrCidr": "قانون دامنه / IPv4 CIDR نامعتبر است: {{value}}",
+    "ChainHopCount": "زنجیره باید ۲ تا ۸ گام داشته باشد",
+    "ChainDuplicateHop": "گره تکراری در زنجیره مجاز نیست",
+    "ChainInvalidHop": "برای هر گام یک پراکسی TCP عادی پشتیبانی‌شده انتخاب کنید",
+    "ChainNested": "زنجیره تودرتو پشتیبانی نمی‌شود",
+    "ChainGroupUnsupported": "زنجیره‌ها نمی‌توانند عضو گروه گره یا راهبرد باشند",
+    "ChainBatchEditOnly": "از ویرایشگر زنجیره پراکسی استفاده کنید"
   },
   "exePathProblem": {
     "Empty": "مسیر نمی‌تواند خالی باشد",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "ابتدا یک گره جایگزین برای ارجاع‌های فعال انتخاب کنید",
     "ReplacementUnavailable": "گره جایگزین در دسترس نیست؛ لطفاً گره دیگری انتخاب کنید",
     "ReplacementFromOtherSource": "یک گره جایگزین از اشتراک دیگر یا گره‌های دستی انتخاب کنید",
-    "SubscriptionRestoreExpired": "پیکربندی تغییر کرده یا مهلت واگرد منقضی شده است؛ لطفاً اشتراک را دوباره اضافه کنید"
+    "SubscriptionRestoreExpired": "پیکربندی تغییر کرده یا مهلت واگرد منقضی شده است؛ لطفاً اشتراک را دوباره اضافه کنید",
+    "ChainHop": "زنجیره «{{chain}}» همچنان به گره {{node}} اشاره دارد"
   }
 }

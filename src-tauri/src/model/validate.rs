@@ -34,6 +34,12 @@ pub enum NameProblem {
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq, specta::Type)]
 pub enum ProxyProblem {
+    ChainHopCount,
+    ChainDuplicateHop,
+    ChainInvalidHop,
+    ChainNested,
+    ChainGroupUnsupported,
+    ChainBatchEditOnly,
     ProviderNameInvalid,
     ProviderUrlInvalid,
     ProviderFormatMismatch,
@@ -62,6 +68,7 @@ pub enum IntervalField {
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq, specta::Type)]
 pub enum DanglingTarget {
+    ChainHop { chain: String, node: String },
     RuleProvider { owner: String, name: String },
     ManualNodeGroup { node: String, group_id: String },
     ListenerExit { listener: String, exit_id: String },
@@ -322,6 +329,7 @@ fn validate_manual(model: &Model, errors: &mut Vec<ValidationError>) {
 
     let group_ids: std::collections::HashSet<&NodeGroupId> = model.node_groups.iter().map(|g| &g.id).collect();
 
+    let manual_ids: std::collections::HashSet<_> = model.manual_nodes.iter().map(|n| &n.id).collect();
     let mut seen_node_ids = std::collections::HashSet::new();
     for n in &model.manual_nodes {
         check_name(&n.name, false, errors);
@@ -352,6 +360,26 @@ fn validate_manual(model: &Model, errors: &mut Vec<ValidationError>) {
                     bad.push(ProxyProblem::HostnameEmpty);
                 }
             }
+            ManualNodeKind::Chain(chain) => {
+                if let Some(problem) = chain.shape_problem() { bad.push(problem); }
+                if !n.groups.is_empty() { bad.push(ProxyProblem::ChainGroupUnsupported); }
+                for hop in &chain.hops {
+                    // A subscription is externally mutable. Leave a missing
+                    // subscription hop unresolved so unrelated edits and
+                    // subscription updates remain possible without retargeting.
+                    if let NodeRef::Manual { manual_id } = hop {
+                        if !manual_ids.contains(manual_id) {
+                            errors.push(ValidationError::DanglingRef {
+                                target: DanglingTarget::ChainHop { chain: n.name.clone(), node: manual_id.0.clone() },
+                            });
+                        } else if super::resolve::is_chain_ref(model, hop) {
+                            bad.push(ProxyProblem::ChainNested);
+                        } else if super::resolve::resolve_chain_hop(model, hop).is_none() {
+                            bad.push(ProxyProblem::ChainInvalidHop);
+                        }
+                    }
+                }
+            }
         }
         for reason in bad {
             errors.push(ValidationError::InvalidProxy { name: n.name.clone(), reason });
@@ -368,9 +396,22 @@ fn validate_manual(model: &Model, errors: &mut Vec<ValidationError>) {
         }
     }
 
+    for group in &model.node_groups {
+        if group.members.iter().any(|r| super::resolve::is_chain_ref(model, r)) {
+            errors.push(ValidationError::InvalidProxy {
+                name: group.name.clone(), reason: ProxyProblem::ChainGroupUnsupported,
+            });
+        }
+    }
+
     // Missing manual nodes and custom groups in exits are health states
     // (`NodeMissing` / `AllMembersMissing`), matching subscription nodes.
     for e in &model.exits {
+        if let ExitKind::Group { members, .. } = &e.kind {
+            if members.iter().any(|m| super::resolve::member_has_chain(model, m)) {
+                errors.push(ValidationError::InvalidProxy {name: e.name.clone(), reason:ProxyProblem::ChainGroupUnsupported});
+            }
+        }
         for t in super::resolve::exit_tailscales(model, e) {
             if let ManualNodeKind::Tailscale(o) = &t.kind {
                 if o.interface != e.interface {

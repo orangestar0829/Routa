@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "أنشئ عقد Tailscale من صفحة Tailscale",
     "MissingName": "الحقل name مفقود",
     "HostnameEmpty": "لا يمكن أن يكون hostname فارغًا",
-    "InvalidDomainOrCidr": "قاعدة نطاق أو IPv4 CIDR غير صالحة: {{value}}"
+    "InvalidDomainOrCidr": "قاعدة نطاق أو IPv4 CIDR غير صالحة: {{value}}",
+    "ChainHopCount": "يجب أن تحتوي السلسلة على 2–8 قفزات",
+    "ChainDuplicateHop": "لا يمكن تكرار العقدة في السلسلة",
+    "ChainInvalidHop": "اختر وكيل TCP عاديًا مدعومًا لكل قفزة",
+    "ChainNested": "السلاسل المتداخلة غير مدعومة",
+    "ChainGroupUnsupported": "لا يمكن إضافة السلاسل إلى مجموعات العقد أو الاستراتيجيات",
+    "ChainBatchEditOnly": "استخدم محرر سلسلة الوكلاء"
   },
   "exePathProblem": {
     "Empty": "لا يمكن أن يكون المسار فارغًا",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "اختر عقدة بديلة للمراجع النشطة أولًا",
     "ReplacementUnavailable": "العقدة البديلة غير متاحة؛ يرجى اختيار أخرى",
     "ReplacementFromOtherSource": "اختر عقدة بديلة من اشتراك آخر أو من العقد اليدوية",
-    "SubscriptionRestoreExpired": "تغيّر التكوين أو انتهت صلاحية التراجع؛ يرجى إضافة الاشتراك مجددًا"
+    "SubscriptionRestoreExpired": "تغيّر التكوين أو انتهت صلاحية التراجع؛ يرجى إضافة الاشتراك مجددًا",
+    "ChainHop": "لا تزال السلسلة «{{chain}}» تشير إلى العقدة {{node}}"
   }
 }

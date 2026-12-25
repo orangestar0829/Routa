@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Создайте узлы Tailscale на странице Tailscale",
     "MissingName": "Отсутствует name",
     "HostnameEmpty": "Имя хоста не может быть пустым",
-    "InvalidDomainOrCidr": "Некорректное правило домена / IPv4 CIDR: {{value}}"
+    "InvalidDomainOrCidr": "Некорректное правило домена / IPv4 CIDR: {{value}}",
+    "ChainHopCount": "Цепочка должна содержать 2–8 узлов",
+    "ChainDuplicateHop": "Узлы в цепочке не должны повторяться",
+    "ChainInvalidHop": "Для каждого узла выберите поддерживаемый обычный TCP-прокси",
+    "ChainNested": "Вложенные цепочки не поддерживаются",
+    "ChainGroupUnsupported": "Цепочки нельзя включать в группы узлов или стратегий",
+    "ChainBatchEditOnly": "Используйте редактор цепочки прокси"
   },
   "exePathProblem": {
     "Empty": "Путь не может быть пустым",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "Сначала выберите замену для используемых узлов",
     "ReplacementUnavailable": "Выбранный узел замены недоступен; выберите другой",
     "ReplacementFromOtherSource": "Выберите замену из другой подписки или ручных узлов",
-    "SubscriptionRestoreExpired": "Конфигурация изменилась или отмена истекла; добавьте подписку заново"
+    "SubscriptionRestoreExpired": "Конфигурация изменилась или отмена истекла; добавьте подписку заново",
+    "ChainHop": "Цепочка «{{chain}}» всё ещё ссылается на узел {{node}}"
   }
 }

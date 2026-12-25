@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Create Tailscale nodes on the Tailscale page",
     "MissingName": "Missing name",
     "HostnameEmpty": "Hostname cannot be empty",
-    "InvalidDomainOrCidr": "Invalid domain / IPv4 CIDR rule: {{value}}"
+    "InvalidDomainOrCidr": "Invalid domain / IPv4 CIDR rule: {{value}}",
+    "ChainHopCount": "A chain must contain 2–8 hops",
+    "ChainDuplicateHop": "A chain cannot repeat the same node",
+    "ChainInvalidHop": "Select supported ordinary TCP proxy nodes for every hop",
+    "ChainNested": "Nested proxy chains are not supported",
+    "ChainGroupUnsupported": "Proxy chains cannot be members of node or strategy groups",
+    "ChainBatchEditOnly": "Use the proxy chain editor to edit this node"
   },
   "exePathProblem": {
     "Empty": "Path cannot be empty",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "Select a replacement node for active references first",
     "ReplacementUnavailable": "Replacement node is unavailable; please choose another",
     "ReplacementFromOtherSource": "Choose a replacement node from another subscription or manual nodes",
-    "SubscriptionRestoreExpired": "Config changed or undo expired; please add the subscription again"
+    "SubscriptionRestoreExpired": "Config changed or undo expired; please add the subscription again",
+    "ChainHop": "Proxy chain \"{{chain}}\" still references node {{node}}"
   }
 }

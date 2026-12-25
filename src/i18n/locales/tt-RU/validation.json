@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Tailscale төеннәрен Tailscale битендә ясагыз",
     "MissingName": "name күрсәтелмәгән",
     "HostnameEmpty": "Хост исеме буш була алмый",
-    "InvalidDomainOrCidr": "Яраксыз домен / IPv4 CIDR кагыйдәсе: {{value}}"
+    "InvalidDomainOrCidr": "Яраксыз домен / IPv4 CIDR кагыйдәсе: {{value}}",
+    "ChainHopCount": "Чылбырда 2–8 төен булырга тиеш",
+    "ChainDuplicateHop": "Бер үк төенне кабат кулланып булмый",
+    "ChainInvalidHop": "Һәр төен өчен яраклы гади TCP-прокси сайлагыз",
+    "ChainNested": "Эчке чылбырлар ярдәм ителми",
+    "ChainGroupUnsupported": "Чылбырлар төен яки стратегия төркеменә керә алмый",
+    "ChainBatchEditOnly": "Прокси чылбыры үзгәртүчесен кулланыгыз"
   },
   "exePathProblem": {
     "Empty": "Юл буш була алмый",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "Башта актив кулланылган төеннәргә алмаш сайлагыз",
     "ReplacementUnavailable": "Алмаш төен эшләми; башкасын сайлагыз",
     "ReplacementFromOtherSource": "Башка язылудан яки кулдан өстәлгән төеннәрдән алмаш сайлагыз",
-    "SubscriptionRestoreExpired": "Көйләү үзгәрде яки кире кайтару вакыты чыкты; язылуны яңадан өстәгез"
+    "SubscriptionRestoreExpired": "Көйләү үзгәрде яки кире кайтару вакыты чыкты; язылуны яңадан өстәгез",
+    "ChainHop": "«{{chain}}» чылбыры һаман {{node}} төененә сылтана"
   }
 }

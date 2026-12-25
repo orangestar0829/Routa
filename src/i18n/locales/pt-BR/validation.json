@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Crie nós Tailscale na página do Tailscale",
     "MissingName": "Falta name",
     "HostnameEmpty": "hostname não pode ficar vazio",
-    "InvalidDomainOrCidr": "Regra de domínio / IPv4 CIDR inválida: {{value}}"
+    "InvalidDomainOrCidr": "Regra de domínio / IPv4 CIDR inválida: {{value}}",
+    "ChainHopCount": "Uma cadeia deve conter de 2 a 8 saltos",
+    "ChainDuplicateHop": "Uma cadeia não pode repetir um nó",
+    "ChainInvalidHop": "Selecione proxies TCP comuns compatíveis para cada salto",
+    "ChainNested": "Cadeias aninhadas não são compatíveis",
+    "ChainGroupUnsupported": "Cadeias não podem participar de grupos de nós ou estratégias",
+    "ChainBatchEditOnly": "Use o editor de cadeias de proxies"
   },
   "exePathProblem": {
     "Empty": "O caminho não pode ficar vazio",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "Selecione primeiro um nó substituto para as referências ativas",
     "ReplacementUnavailable": "O nó substituto está indisponível; escolha outro",
     "ReplacementFromOtherSource": "Escolha um nó substituto de outra assinatura ou de nós manuais",
-    "SubscriptionRestoreExpired": "A configuração mudou ou a opção de desfazer expirou; adicione a assinatura novamente"
+    "SubscriptionRestoreExpired": "A configuração mudou ou a opção de desfazer expirou; adicione a assinatura novamente",
+    "ChainHop": "A cadeia \"{{chain}}\" ainda referencia o nó {{node}}"
   }
 }

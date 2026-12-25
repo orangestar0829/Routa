@@ -18,6 +18,7 @@ import {
   type DeleteTarget,
   type NodeModalCallbacks,
 } from "./nodes/shared";
+import { ProxyChainModal } from "./nodes/ProxyChainModal";
 import { SchemeGlowGrid } from "./nodes/SchemeGlowGrid";
 
 export function NodesPage() {
@@ -52,6 +53,7 @@ export function NodesPage() {
     open: boolean;
     group: NodeGroup | null;
   }>({ open: false, group: null });
+  const [chainModal, setChainModal] = useState<{ node: ManualNode | null } | null>(null);
   const [batchOpen, setBatchOpen] = useState(false);
   const [deletingTarget, setDeletingTarget] = useState<DeleteTarget | null>(null);
   const [creatingProxy, setCreatingProxy] = useState<{
@@ -67,8 +69,13 @@ export function NodesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deletingTarget, model, i18n.language]);
 
+  const blockingChains = deletingTarget?.kind === "node" ? (model?.manual_nodes ?? [])
+    .filter((n) => "Chain" in n.kind && n.kind.Chain.hops.some(
+      (hop) => "manual_id" in hop && hop.manual_id === deletingTarget.node.id))
+    .map((n) => n.name) : [];
+
   const handleConfirmDelete = async () => {
-    if (!deletingTarget) return;
+    if (!deletingTarget || blockingChains.length) return;
     try {
       if (deletingTarget.kind === "node") {
         const name = deletingTarget.node.name;
@@ -97,6 +104,7 @@ export function NodesPage() {
   const callbacks: NodeModalCallbacks = {
     showBackToSubs,
     onBackToSubs: () => navigate("/subscriptions"),
+    onNewChain: () => setChainModal({ node: null }),
     onNewManual: () => setManualModal({ open: true, node: null }),
     onNewTailscale: () => setTsModal({ open: true, node: null }),
     onImportYaml: () => setBatchOpen(true),
@@ -118,6 +126,7 @@ export function NodesPage() {
         listener: { ...newListener(listeners), name: node.name },
         initialNode: node.ref,
       }),
+    onEditChain: (node) => setChainModal({ node }),
     onEditManual: (node) => setManualModal({ open: true, node }),
     onEditTailscale: (node) => setTsModal({ open: true, node }),
     onEditGroup: (group) => setGroupModal({ open: true, group }),
@@ -143,6 +152,7 @@ export function NodesPage() {
         }}
       />
 
+      {chainModal && <ProxyChainModal node={chainModal.node} onClose={() => setChainModal(null)} />}
       {manualModal.open && (
         <ManualNodeModal
           node={manualModal.node}
@@ -175,12 +185,15 @@ export function NodesPage() {
             : t("deleteModal.textNode", { name: deletingTarget?.node.name ?? "" })
         }
         warningNote={
-          deletingUsages.length > 0
+          blockingChains.length > 0
+            ? t("chain.blockedDelete", { names: blockingChains.join(t("listSep")) })
+            : deletingUsages.length > 0
             ? t("deleteModal.warningNote", {
                 usages: deletingUsages.join(t("listSep")),
               })
             : undefined
         }
+        disabled={blockingChains.length > 0}
         loading={deleteManualNode.isPending || deleteNodeGroup.isPending}
         onCancel={() => setDeletingTarget(null)}
         onConfirm={handleConfirmDelete}

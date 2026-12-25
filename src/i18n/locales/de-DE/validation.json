@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Tailscale-Knoten auf der Tailscale-Seite erstellen",
     "MissingName": "Fehlender name",
     "HostnameEmpty": "Hostname darf nicht leer sein",
-    "InvalidDomainOrCidr": "Ungültige Domain- / IPv4-CIDR-Regel: {{value}}"
+    "InvalidDomainOrCidr": "Ungültige Domain- / IPv4-CIDR-Regel: {{value}}",
+    "ChainHopCount": "Eine Kette muss 2–8 Knoten enthalten",
+    "ChainDuplicateHop": "Eine Kette darf keinen Knoten wiederholen",
+    "ChainInvalidHop": "Wähle für jeden Knoten einen unterstützten gewöhnlichen TCP-Proxy",
+    "ChainNested": "Verschachtelte Proxy-Ketten werden nicht unterstützt",
+    "ChainGroupUnsupported": "Proxy-Ketten sind in Knoten- oder Strategiegruppen nicht zulässig",
+    "ChainBatchEditOnly": "Verwende den Proxy-Ketteneditor"
   },
   "exePathProblem": {
     "Empty": "Pfad darf nicht leer sein",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "Wählen Sie zuerst einen Ersatzknoten für aktive Referenzen",
     "ReplacementUnavailable": "Ersatzknoten ist nicht verfügbar; bitte anderen wählen",
     "ReplacementFromOtherSource": "Wählen Sie einen Ersatzknoten aus einem anderen Abonnement oder manuellen Knoten",
-    "SubscriptionRestoreExpired": "Konfiguration geändert oder Rückgängigmachen abgelaufen; bitte Abonnement erneut hinzufügen"
+    "SubscriptionRestoreExpired": "Konfiguration geändert oder Rückgängigmachen abgelaufen; bitte Abonnement erneut hinzufügen",
+    "ChainHop": "Proxy-Kette „{{chain}}“ verweist noch auf Knoten {{node}}"
   }
 }

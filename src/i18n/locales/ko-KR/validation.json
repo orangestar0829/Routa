@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Tailscale 노드는 Tailscale 페이지에서 생성하세요",
     "MissingName": "name이 누락되었습니다",
     "HostnameEmpty": "hostname은 비워 둘 수 없습니다",
-    "InvalidDomainOrCidr": "유효하지 않은 도메인 / IPv4 CIDR 규칙: {{value}}"
+    "InvalidDomainOrCidr": "유효하지 않은 도메인 / IPv4 CIDR 규칙: {{value}}",
+    "ChainHopCount": "체인에는 홉 2~8개가 필요합니다",
+    "ChainDuplicateHop": "같은 노드를 반복 사용할 수 없습니다",
+    "ChainInvalidHop": "각 홉에 지원되는 일반 TCP 프록시를 선택하세요",
+    "ChainNested": "중첩 프록시 체인은 지원되지 않습니다",
+    "ChainGroupUnsupported": "프록시 체인은 노드 또는 전략 그룹에 속할 수 없습니다",
+    "ChainBatchEditOnly": "프록시 체인 편집기를 사용하세요"
   },
   "exePathProblem": {
     "Empty": "경로는 비워 둘 수 없습니다",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "사용 중인 노드에 대한 대체 노드를 먼저 선택하세요",
     "ReplacementUnavailable": "선택한 대체 노드를 사용할 수 없습니다. 다른 노드를 선택하세요",
     "ReplacementFromOtherSource": "다른 구독 또는 수동 노드에서 대체 노드를 선택하세요",
-    "SubscriptionRestoreExpired": "설정이 변경되었거나 되돌리기 기한이 만료되었습니다. 덮어쓰기를 방지하려면 구독을 다시 추가하세요"
+    "SubscriptionRestoreExpired": "설정이 변경되었거나 되돌리기 기한이 만료되었습니다. 덮어쓰기를 방지하려면 구독을 다시 추가하세요",
+    "ChainHop": "체인 \"{{chain}}\"이 아직 노드 {{node}}을 참조합니다"
   }
 }

@@ -214,5 +214,32 @@
     "parsePreview": "解析プレビュー",
     "parsedCount": "{{count}} 個のノードを解析",
     "fallbackNodeName": "ノード {{index}}"
+  },
+  "chain": {
+    "label": "プロキシチェーン",
+    "create": "プロキシチェーンを追加",
+    "edit": "プロキシチェーンを編集",
+    "description": "通常のノードを接続順に 2～8 個選択します。最後のホップが出口です。TCP のみ対応し、該当する UDP は遮断されます。",
+    "first": "入口ノード",
+    "middle": "中継ノード",
+    "last": "出口ノード",
+    "preview": "経路プレビュー",
+    "pending": "ホップ {{index}} は未選択",
+    "selectHop": "ホップ {{index}} を選択",
+    "pickTcp": "通常の TCP プロキシを選択",
+    "moveUp": "ホップ {{index}} を上へ",
+    "moveDown": "ホップ {{index}} を下へ",
+    "removeHop": "ホップ {{index}} を削除",
+    "addHop": "ホップを追加",
+    "unavailable": "ホップ {{index}} は利用できません",
+    "count": "チェーンは 2～8 ホップ必要です",
+    "duplicate": "同じノードは複数回使用できません",
+    "blockedDelete": "削除する前にチェーン {{names}} からこのホップを削除または置換してください。",
+    "usage": "プロキシチェーン「{{name}}」",
+    "invalidHop": "各ホップに対応する通常の TCP プロキシを選択してください",
+    "nested": "チェーンの入れ子には対応していません",
+    "group": "チェーンをノードグループや戦略グループに追加できません",
+    "batch": "プロキシチェーンエディターを使用してください",
+    "dangling": "チェーン「{{chain}}」がノード {{node}} を参照しています"
   }
 }

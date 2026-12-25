@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Tailscale 节点请在 Tailscale 页创建",
     "MissingName": "缺少 name",
     "HostnameEmpty": "hostname 不能为空",
-    "InvalidDomainOrCidr": "无效的域名 / IPv4 CIDR 规则：{{value}}"
+    "InvalidDomainOrCidr": "无效的域名 / IPv4 CIDR 规则：{{value}}",
+    "ChainHopCount": "代理链必须包含 2 到 8 跳",
+    "ChainDuplicateHop": "代理链不能重复使用同一节点",
+    "ChainInvalidHop": "请为每一跳选择支持的普通 TCP 代理节点",
+    "ChainNested": "不支持嵌套代理链",
+    "ChainGroupUnsupported": "代理链不能加入节点组或策略组",
+    "ChainBatchEditOnly": "请通过代理链编辑窗口保存"
   },
   "exePathProblem": {
     "Empty": "路径不能为空",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "请先为正在使用的节点选择替代节点",
     "ReplacementUnavailable": "替代节点不可用，请重新选择",
     "ReplacementFromOtherSource": "请从其他订阅或手动节点选择替代节点",
-    "SubscriptionRestoreExpired": "配置已变化或撤销已过期，为避免覆盖新配置，请重新添加订阅"
+    "SubscriptionRestoreExpired": "配置已变化或撤销已过期，为避免覆盖新配置，请重新添加订阅",
+    "ChainHop": "代理链「{{chain}}」仍引用节点 {{node}}"
   }
 }

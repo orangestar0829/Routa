@@ -214,5 +214,32 @@
     "parsePreview": "Analysieren & Vorschau",
     "parsedCount": "{{count}} Knoten erkannt",
     "fallbackNodeName": "Knoten {{index}}"
+  },
+  "chain": {
+    "label": "Proxy-Kette",
+    "create": "Proxy-Kette hinzufügen",
+    "edit": "Proxy-Kette bearbeiten",
+    "description": "Wähle 2–8 gewöhnliche Knoten in Verbindungsreihenfolge. Der letzte ist der Ausgang. Ketten unterstützen nur TCP; passender UDP-Verkehr wird blockiert.",
+    "first": "Eingangsknoten",
+    "middle": "Zwischenknoten",
+    "last": "Ausgangsknoten",
+    "preview": "Routenvorschau",
+    "pending": "Knoten {{index}} nicht ausgewählt",
+    "selectHop": "Knoten {{index}} auswählen",
+    "pickTcp": "Gewöhnlichen TCP-Proxy auswählen",
+    "moveUp": "Knoten {{index}} nach oben",
+    "moveDown": "Knoten {{index}} nach unten",
+    "removeHop": "Knoten {{index}} entfernen",
+    "addHop": "Knoten hinzufügen",
+    "unavailable": "Knoten {{index}} ist nicht verfügbar",
+    "count": "Eine Kette muss 2–8 Knoten enthalten",
+    "duplicate": "Eine Kette darf keinen Knoten wiederholen",
+    "blockedDelete": "Bearbeite vor dem Löschen die Proxy-Ketten {{names}}, um diesen Knoten zu entfernen oder zu ersetzen.",
+    "usage": "Proxy-Kette „{{name}}“",
+    "invalidHop": "Wähle für jeden Knoten einen unterstützten gewöhnlichen TCP-Proxy",
+    "nested": "Verschachtelte Proxy-Ketten werden nicht unterstützt",
+    "group": "Proxy-Ketten sind in Knoten- oder Strategiegruppen nicht zulässig",
+    "batch": "Verwende den Proxy-Ketteneditor",
+    "dangling": "Proxy-Kette „{{chain}}“ verweist noch auf Knoten {{node}}"
   }
 }

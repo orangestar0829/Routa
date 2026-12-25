@@ -214,5 +214,32 @@
     "parsePreview": "解析預覽",
     "parsedCount": "共解析 {{count}} 個節點",
     "fallbackNodeName": "節點 {{index}}"
+  },
+  "chain": {
+    "label": "代理鏈",
+    "create": "新增代理鏈",
+    "edit": "編輯代理鏈",
+    "description": "依序選擇 2–8 個一般節點，最後一跳為出口；代理鏈僅支援 TCP，符合代理鏈的 UDP 將被封鎖。",
+    "first": "前置節點",
+    "middle": "中繼節點",
+    "last": "出口節點",
+    "preview": "鏈路預覽",
+    "pending": "尚未選擇第 {{index}} 跳",
+    "selectHop": "選擇第 {{index}} 跳",
+    "pickTcp": "選擇一般 TCP 代理節點",
+    "moveUp": "上移第 {{index}} 跳",
+    "moveDown": "下移第 {{index}} 跳",
+    "removeHop": "移除第 {{index}} 跳",
+    "addHop": "新增一跳",
+    "unavailable": "第 {{index}} 跳無法使用",
+    "count": "代理鏈必須包含 2 到 8 跳",
+    "duplicate": "代理鏈不能重複使用同一節點",
+    "blockedDelete": "請先編輯代理鏈「{{names}}」，移除或替換該節點後再刪除。",
+    "usage": "代理鏈「{{name}}」",
+    "invalidHop": "請為每一跳選擇支援的一般 TCP 代理節點",
+    "nested": "不支援巢狀代理鏈",
+    "group": "代理鏈無法加入節點群組或策略群組",
+    "batch": "請透過代理鏈編輯視窗儲存",
+    "dangling": "代理鏈「{{chain}}」仍參照節點 {{node}}"
   }
 }

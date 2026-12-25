@@ -37,7 +37,13 @@
     "TailscaleUseTailscalePage": "Tailscale 節點請在 Tailscale 頁建立",
     "MissingName": "缺少 name",
     "HostnameEmpty": "hostname 不能為空",
-    "InvalidDomainOrCidr": "無效的網域 / IPv4 CIDR 規則：{{value}}"
+    "InvalidDomainOrCidr": "無效的網域 / IPv4 CIDR 規則：{{value}}",
+    "ChainHopCount": "代理鏈必須包含 2 到 8 跳",
+    "ChainDuplicateHop": "代理鏈不能重複使用同一節點",
+    "ChainInvalidHop": "請為每一跳選擇支援的一般 TCP 代理節點",
+    "ChainNested": "不支援巢狀代理鏈",
+    "ChainGroupUnsupported": "代理鏈無法加入節點群組或策略群組",
+    "ChainBatchEditOnly": "請透過代理鏈編輯視窗儲存"
   },
   "exePathProblem": {
     "Empty": "路徑不能為空",
@@ -78,6 +84,7 @@
     "ReplacementRequired": "請先為正在使用的節點選擇替代節點",
     "ReplacementUnavailable": "替代節點不可用，請重新選擇",
     "ReplacementFromOtherSource": "請從其他訂閱或手動節點選擇替代節點",
-    "SubscriptionRestoreExpired": "設定已變更或復原已逾期，為避免覆寫新設定，請重新新增訂閱"
+    "SubscriptionRestoreExpired": "設定已變更或復原已逾期，為避免覆寫新設定，請重新新增訂閱",
+    "ChainHop": "代理鏈「{{chain}}」仍參照節點 {{node}}"
   }
 }

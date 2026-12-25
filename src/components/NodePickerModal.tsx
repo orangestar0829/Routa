@@ -9,7 +9,7 @@ import {
   IconShrink,
   IconSort,
 } from "@douyinfe/semi-icons";
-import type { ExitMember, NodeRef } from "../bindings";
+import type { ExitMember, Model, NodeRef } from "../bindings";
 import { useModel, useStatus, useTestDelays } from "../api/client";
 import { expandMembers, nodeKey } from "../lib/refs";
 import { subscriptionProblem } from "../lib/subscriptions";
@@ -34,6 +34,7 @@ export function NodePickerModal({
   title,
   value,
   members,
+  accepts,
   currentValue,
   hintText,
   nested = false,
@@ -44,6 +45,7 @@ export function NodePickerModal({
   title: string;
   value: NodeRef | null;
   members?: ExitMember[];
+  accepts?: (model: Model, ref: NodeRef) => boolean;
   currentValue?: NodeRef | null;
   hintText?: string;
   nested?: boolean;
@@ -110,10 +112,11 @@ export function NodePickerModal({
   }, [hasSearch]);
 
   const candidateNodes = useMemo(() => {
-    if (!members || !model) return allNodes;
+    const eligible = accepts && model ? allNodes.filter((n) => accepts(model, n.ref)) : allNodes;
+    if (!members || !model) return eligible;
     const allowedKeys = new Set(expandMembers(model, members).map(nodeKey));
-    return allNodes.filter((n) => allowedKeys.has(n.key));
-  }, [members, allNodes, model]);
+    return eligible.filter((n) => allowedKeys.has(n.key));
+  }, [members, allNodes, model, accepts]);
 
   const chosenKey = value ? nodeKey(value) : null;
   const curKey = currentValue ? nodeKey(currentValue) : null;

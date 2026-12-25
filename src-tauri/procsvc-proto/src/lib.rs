@@ -9,7 +9,8 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 // TCP listener ownership can be verified across UID boundaries on macOS/Linux.
 // v16 additionally accepts bounded rule providers; older managed services must be updated.
 // v17 additionally supports domain-keyword routing.
-pub const PROTO_VERSION: u32 = 17;
+// v18 adds TCP-only chain listeners and bounded UDP dispatch rules.
+pub const PROTO_VERSION: u32 = 18;
 pub const MAX_LISTENING_OWNER_PORTS: usize = 256;
 pub const PIPE_NAME: &str = r"\\.\pipe\RoutaProcSvc";
 pub const SERVICE_NAME: &str = "RoutaProcSvc";
@@ -671,7 +672,7 @@ mod tests {
 
         let ds = serde_json::to_string(&DesiredState { rules: vec![], routa_pid: 1 }).unwrap();
         assert!(!ds.contains("on_routa_exit"));
-        assert_eq!(PROTO_VERSION, 17);
+        assert_eq!(PROTO_VERSION, 18);
         for gb in [
             GuardBackendState::Active,
             GuardBackendState::Unavailable { reason: "btf missing".into() },

@@ -214,5 +214,32 @@
     "parsePreview": "Urai & Pratinjau",
     "parsedCount": "Mengurai {{count}} node",
     "fallbackNodeName": "Node {{index}}"
+  },
+  "chain": {
+    "label": "Rantai proxy",
+    "create": "Tambah rantai proxy",
+    "edit": "Edit rantai proxy",
+    "description": "Pilih 2–8 simpul biasa sesuai urutan koneksi. Hop terakhir adalah keluaran. Rantai hanya mendukung TCP; UDP yang cocok diblokir.",
+    "first": "Hop masuk",
+    "middle": "Hop perantara",
+    "last": "Hop keluar",
+    "preview": "Pratinjau rute",
+    "pending": "Hop {{index}} belum dipilih",
+    "selectHop": "Pilih hop {{index}}",
+    "pickTcp": "Pilih proxy TCP biasa",
+    "moveUp": "Naikkan hop {{index}}",
+    "moveDown": "Turunkan hop {{index}}",
+    "removeHop": "Hapus hop {{index}}",
+    "addHop": "Tambah hop",
+    "unavailable": "Hop {{index}} tidak tersedia",
+    "count": "Rantai harus berisi 2–8 hop",
+    "duplicate": "Rantai tidak boleh mengulang simpul",
+    "blockedDelete": "Edit rantai {{names}} untuk menghapus atau mengganti hop ini sebelum menghapusnya.",
+    "usage": "Rantai proxy \"{{name}}\"",
+    "invalidHop": "Pilih proxy TCP biasa yang didukung pada setiap hop",
+    "nested": "Rantai bertingkat tidak didukung",
+    "group": "Rantai tidak dapat menjadi anggota grup simpul atau strategi",
+    "batch": "Gunakan editor rantai proxy",
+    "dangling": "Rantai \"{{chain}}\" masih merujuk simpul {{node}}"
   }
 }

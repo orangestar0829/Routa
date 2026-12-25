@@ -61,6 +61,7 @@ function formatIntervalField(field: IntervalField): string {
 
 function formatDanglingTarget(target: DanglingTarget): string {
   if (typeof target === "object") {
+    if ("ChainHop" in target) return i18n.t("validation:danglingTarget.ChainHop", target.ChainHop);
     if ("RuleProvider" in target) return i18n.t("validation:danglingTarget.RuleProvider", { owner: target.RuleProvider.owner, name: target.RuleProvider.name });
     if ("ManualNodeGroup" in target) {
       return i18n.t("validation:danglingTarget.ManualNodeGroup", { node: target.ManualNodeGroup.node });
