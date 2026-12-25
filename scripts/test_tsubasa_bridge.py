@@ -6,7 +6,7 @@ import pathlib
 import tempfile
 import unittest
 import json
-from tsubasa_bridge import Invalid,parse_link,node_yaml,write_import,owns_listener
+from tsubasa_bridge import Invalid,parse_link,node_yaml,write_import,owns_listener,windows_private_temp
 
 
 class BridgeTests(unittest.TestCase):
@@ -46,11 +46,15 @@ class BridgeTests(unittest.TestCase):
                 self.assertEqual(r.returncode,2)
                 self.assertNotIn(canary,r.stdout+r.stderr)
 
-    @unittest.skipUnless(sys.platform.startswith("linux"),"Linux /proc ownership contract")
+    @unittest.skipUnless(os.name=="nt" or sys.platform.startswith("linux") or sys.platform=="darwin","unsupported socket ownership platform")
     def test_only_accept_own_listener(self):
         with socket.socket() as s:
             s.bind(("127.0.0.1",0)); s.listen(1); port=s.getsockname()[1]
             self.assertTrue(owns_listener(os.getpid(),port))
             self.assertFalse(owns_listener(os.getppid(),port))
+
+    @unittest.skipUnless(os.name=="nt","Windows fixed-volume ACL guard")
+    def test_windows_temp_supports_persistent_acls(self):
+        self.assertTrue(windows_private_temp(), "CI temporary storage must be local and support persistent ACLs")
 
 if __name__=="__main__": unittest.main()
