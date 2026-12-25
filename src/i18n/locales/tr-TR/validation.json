@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "Lütfen uygulama kurallarını Uygulamalar sayfasında düzenleyin"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "Geçersiz kural değeri: {{value}}",
+    "ProviderFormatMismatch": "MRS yalnızca alan adı veya IP CIDR kurallarını destekler",
+    "ProviderUrlInvalid": "Kimlik bilgisi veya parça içermeyen bir HTTP(S) adresi gerekir",
+    "ProviderNameInvalid": "Kural kümesi adı geçersiz",
     "InvalidNodeId": "Geçersiz düğüm kimliği",
     "DuplicateNodeId": "Yinelenen düğüm kimliği",
     "MustBeObject": "Proxy yapılandırması bir nesne olmalıdır",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "Dosya adı {{expected}} işlem adıyla eşleşmiyor"
   },
   "intervalField": {
+    "RuleProviderSecs": "{{name}} güncelleme aralığı",
     "DelayTestIntervalMins": "Gecikme testi aralığı",
     "SubscriptionUpdateIntervalMins": "\"{{subscription}}\" aboneliği güncelleme aralığı",
     "NodeMonitorIntervalSecs": "Düğüm izleme aralığı",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "Düğüm izleme gecikme sınırı"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}: {{name}} kural kümesi bulunamadı",
     "ManualNodeGroup": "\"{{node}}\" manuel düğümünün başvurduğu grup mevcut değil",
     "ListenerExit": "\"{{listener}}\" dinleyicisinin başvurduğu çıkış mevcut değil",
     "SubscriptionFallbackListener": "\"{{subscription}}\" aboneliğinin yedek proxy'si mevcut değil",

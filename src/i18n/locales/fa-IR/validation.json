@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "لطفاً قوانین برنامه را در صفحه برنامه‌ها ویرایش کنید"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "مقدار قانون نامعتبر است: {{value}}",
+    "ProviderFormatMismatch": "MRS فقط از قوانین دامنه یا IP CIDR پشتیبانی می‌کند",
+    "ProviderUrlInvalid": "نشانی HTTP(S) نباید شامل اطلاعات ورود یا بخش fragment باشد",
+    "ProviderNameInvalid": "نام مجموعه قوانین نامعتبر است",
     "InvalidNodeId": "شناسه گره نامعتبر است",
     "DuplicateNodeId": "شناسه گره تکراری است",
     "MustBeObject": "پیکربندی پراکسی باید یک شیء باشد",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "نام فایل با نام فرایند {{expected}} مطابقت ندارد"
   },
   "intervalField": {
+    "RuleProviderSecs": "فاصلهٔ به‌روزرسانی {{name}}",
     "DelayTestIntervalMins": "بازه تست تأخیر",
     "SubscriptionUpdateIntervalMins": "بازه به‌روزرسانی اشتراک «{{subscription}}»",
     "NodeMonitorIntervalSecs": "بازه پایش گره",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "حد تأخیر پایش گره"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}: مجموعه قوانین {{name}} یافت نشد",
     "ManualNodeGroup": "گروه ارجاع‌شده توسط گره دستی «{{node}}» وجود ندارد",
     "ListenerExit": "خروجی ارجاع‌شده توسط شنونده «{{listener}}» وجود ندارد",
     "SubscriptionFallbackListener": "پراکسی پشتیبان برای اشتراک «{{subscription}}» وجود ندارد",

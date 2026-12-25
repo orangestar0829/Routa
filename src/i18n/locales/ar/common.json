@@ -95,6 +95,7 @@
     "tunNotReady": "غير جاهز"
   },
   "nav": {
+    "sharedRouting": "القواعد المشتركة",
     "ariaLabel": "التنقل الرئيسي",
     "groupCore": "الأساسية",
     "groupResources": "الموارد",
@@ -164,6 +165,13 @@
     "peak": "الذروة {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "نوع المطابقة",
+    "valueLabel": "قيمة المطابقة",
+    "actionLabel": "الإجراء",
+    "providerPlaceholder": "اختر مجموعة قواعد",
+    "emptyProviders": "استورد أولًا مجموعة ضمن القواعد المشتركة.",
+    "coreOnly": "تُقيّم النواة {{matcher}} ولا يمكن اختباره دون اتصال.",
+    "inherit": "وراثة القواعد المشتركة",
     "emptyValue": "لا يمكن أن تكون قيمة مطابقة القاعدة #{{index}} فارغة",
     "invalidCidr": "القاعدة #{{index}} \"{{value}}\" ليست عنوان IPv4 CIDR صالحًا (مثل 192.168.0.0/16)",
     "actionProxy": "وكيل",

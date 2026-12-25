@@ -75,7 +75,7 @@ jobs:
       - name: Rust tests
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml --workspace
       - name: Test the desktop with the managed core
-        run: ./scripts/test-managed-core.ps1
+        run: ./scripts/test-managed-core-ci.ps1
       - name: Real mihomo integration test
         timeout-minutes: 10
         env:

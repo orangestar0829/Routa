@@ -1,10 +1,12 @@
+import { RuleFields } from "./SharedRuleFields";
+import { actionLabel, matcherLabel } from "../lib/sharedRouting";
 import { useRef, useState } from "react";
 import { Button, Collapse, Input, Modal, Select, Toast, Typography } from "@douyinfe/semi-ui-19";
 import { IconArrowDown, IconArrowUp, IconDelete, IconPlus } from "@douyinfe/semi-icons";
 import { useTranslation } from "react-i18next";
-import type { Listener, PortRule, RuleAction } from "../bindings";
-import { errorMessage, isValidationError, useSaveListener, validationText } from "../api/client";
 import i18n from "../i18n";
+import type { Listener, PortRule, RuleAction, SharedRule, SharedRuleProvider } from "../bindings";
+import { errorMessage, isValidationError, useModel, useSaveListener, validationText } from "../api/client";
 import { InlineAlert, modalFixedProps, scrollExpandedIntoView } from "./Primitives";
 
 export function isValidCidr(v: string): boolean {
@@ -30,9 +32,13 @@ export function validateRules(rules: PortRule[]): string | null {
 export function ListenerRoutingEditor({
   rules,
   unmatched,
+  inherited = [],
+  providers = [],
   onRulesChange,
   onUnmatchedChange,
 }: {
+  inherited?: SharedRule[];
+  providers?: SharedRuleProvider[];
   rules: PortRule[];
   unmatched: RuleAction;
   onRulesChange: (rules: PortRule[]) => void;
@@ -59,28 +65,23 @@ export function ListenerRoutingEditor({
   const verifyRule = () => {
     const input = probeInput.trim().toLowerCase();
     if (!input) return;
-    const match = rules.find((r) => {
-      const v = r.value.trim().toLowerCase();
-      if (!v) return false;
-      if (r.matcher === "Domain") return input === v;
-      if (r.matcher === "DomainSuffix") return input === v || input.endsWith(`.${v}`);
-      if (!isValidCidr(v)) return false;
-      const [ip, prefix] = v.split("/");
-      const num = (s: string) => s.split(".").reduce((a, b) => (a * 256 + Number(b)) >>> 0, 0);
-      const bits = Number(prefix);
-      return (
-        /^\d+\.\d+\.\d+\.\d+$/.test(input) &&
-        (bits === 0 || num(input) >>> (32 - bits) === num(ip) >>> (32 - bits))
-      );
-    });
-    const actText: Record<RuleAction, string> = {
-      Proxy: t("routingEditor.actionProxy"),
-      Direct: t("routingEditor.actionDirect"),
-      Reject: t("routingEditor.actionReject"),
-    };
-    setProbeResult(
-      `${match ? t("routingEditor.matched", { value: match.value }) : t("routingEditor.unmatchedRule")} → ${actText[match?.action ?? unmatched]}`,
-    );
+    for (const { rule, source } of [...rules.map(rule => ({rule, source: t("nav.listeners")})), ...inherited.map(rule => ({rule, source: t("nav.sharedRouting")}))]) {
+      const v = rule.value.trim().toLowerCase();
+      let hit = false;
+      if (rule.matcher === "Domain") hit = input === v;
+      else if (rule.matcher === "DomainSuffix") hit = input === v || input.endsWith("." + v);
+      else if (rule.matcher === "Ipv4Cidr" && isValidCidr(v) && isValidCidr(input + "/32")) {
+        const [ip, prefix] = v.split("/");
+        const num = (s: string) => s.split(".").reduce((a, b) => (a * 256 + Number(b)) >>> 0, 0);
+        const bits = Number(prefix);
+        hit = bits === 0 || (num(input) >>> (32 - bits)) === (num(ip) >>> (32 - bits));
+      } else {
+        setProbeResult(source + ": " + t("routingEditor.coreOnly", { matcher: matcherLabel(rule.matcher) }));
+        return;
+      }
+      if (hit) { setProbeResult(t("routingEditor.matched", { value: source + ": " + rule.value }) + " → " + actionLabel(rule.action)); return; }
+    }
+    setProbeResult(t("routingEditor.unmatchedRule") + " → " + actionLabel(unmatched));
   };
 
   return (
@@ -107,46 +108,12 @@ export function ListenerRoutingEditor({
               key={i}
               style={{
                 display: "grid",
-                gridTemplateColumns: "116px minmax(0, 1fr) 86px 26px 26px 28px",
+                gridTemplateColumns: "minmax(0, 1fr) 26px 26px 28px",
                 gap: 6,
                 alignItems: "center",
               }}
             >
-              <Select
-                value={r.matcher}
-                onChange={(v) =>
-                  updateRules(
-                    rules.map((x, j) =>
-                      j === i ? { ...x, matcher: v as PortRule["matcher"] } : x,
-                    ),
-                  )
-                }
-                optionList={[
-                  { value: "Domain", label: t("routingEditor.matcherDomain") },
-                  { value: "DomainSuffix", label: t("routingEditor.matcherDomainSuffix") },
-                  { value: "Ipv4Cidr", label: t("routingEditor.matcherIpv4Cidr") },
-                ]}
-              />
-              <Input
-                placeholder={t("routingEditor.valuePlaceholder")}
-                value={r.value}
-                onChange={(v) =>
-                  updateRules(rules.map((x, j) => (j === i ? { ...x, value: v.trim() } : x)))
-                }
-              />
-              <Select
-                value={r.action}
-                onChange={(v) =>
-                  updateRules(
-                    rules.map((x, j) => (j === i ? { ...x, action: v as RuleAction } : x)),
-                  )
-                }
-                optionList={[
-                  { value: "Proxy", label: t("routingEditor.actionProxy") },
-                  { value: "Direct", label: t("routingEditor.actionDirect") },
-                  { value: "Reject", label: t("routingEditor.actionReject") },
-                ]}
-              />
+              <RuleFields rule={r} providers={providers} onChange={next => updateRules(rules.map((x, j) => i === j ? next : x))} />
               <Button
                 size="small"
                 theme="borderless"
@@ -236,6 +203,7 @@ export function ListenerRulesModal({
 }) {
   const { t } = useTranslation("common");
   const save = useSaveListener();
+  const { data: model } = useModel();
   const [rules, setRules] = useState<PortRule[]>(listener.routing?.rules ?? []);
   const [unmatched, setUnmatched] = useState<RuleAction>(listener.routing?.unmatched ?? "Proxy");
   const [error, setError] = useState("");
@@ -280,6 +248,7 @@ export function ListenerRulesModal({
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {error && <InlineAlert type="danger" description={error} />}
         <ListenerRoutingEditor
+          providers={model?.shared_rule_providers ?? []}
           rules={rules}
           unmatched={unmatched}
           onRulesChange={setRules}

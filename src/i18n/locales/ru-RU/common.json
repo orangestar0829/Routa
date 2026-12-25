@@ -95,6 +95,7 @@
     "tunNotReady": "Не готов"
   },
   "nav": {
+    "sharedRouting": "Общие правила",
     "ariaLabel": "Основная навигация",
     "groupCore": "Основное",
     "groupResources": "Ресурсы",
@@ -164,6 +165,13 @@
     "peak": "Пик {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "Тип совпадения",
+    "valueLabel": "Значение",
+    "actionLabel": "Действие",
+    "providerPlaceholder": "Выбрать набор правил",
+    "emptyProviders": "Сначала импортируйте набор в разделе общих правил.",
+    "coreOnly": "{{matcher}} проверяется ядром; автономный тест невозможен.",
+    "inherit": "Наследовать общие правила",
     "emptyValue": "Значение в правиле №{{index}} не может быть пустым",
     "invalidCidr": "Правило №{{index}} «{{value}}» не является корректным IPv4 CIDR (например, 192.168.0.0/16)",
     "actionProxy": "Прокси",

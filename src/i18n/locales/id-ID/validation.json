@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "Edit aturan aplikasi melalui halaman Aplikasi"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "Nilai aturan tidak valid: {{value}}",
+    "ProviderFormatMismatch": "MRS hanya mendukung aturan domain atau IP CIDR",
+    "ProviderUrlInvalid": "Perlu URL HTTP(S) tanpa kredensial atau fragmen",
+    "ProviderNameInvalid": "Nama kumpulan aturan tidak valid",
     "InvalidNodeId": "ID node tidak valid",
     "DuplicateNodeId": "ID node duplikat",
     "MustBeObject": "Konfigurasi proksi harus berupa objek",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "Nama berkas tidak cocok dengan nama proses {{expected}}"
   },
   "intervalField": {
+    "RuleProviderSecs": "Interval pembaruan {{name}}",
     "DelayTestIntervalMins": "Interval uji latensi",
     "SubscriptionUpdateIntervalMins": "Interval pembaruan langganan \"{{subscription}}\"",
     "NodeMonitorIntervalSecs": "Interval pemantau node",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "Batas latensi pemantau node"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}: kumpulan aturan {{name}} tidak ditemukan",
     "ManualNodeGroup": "Grup yang dirujuk oleh node manual \"{{node}}\" tidak ada",
     "ListenerExit": "Jalur keluar yang dirujuk oleh listener \"{{listener}}\" tidak ada",
     "SubscriptionFallbackListener": "Proksi cadangan untuk langganan \"{{subscription}}\" tidak ada",

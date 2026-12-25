@@ -95,6 +95,7 @@
     "tunNotReady": "未準備"
   },
   "nav": {
+    "sharedRouting": "共有ルール",
     "ariaLabel": "メインナビゲーション",
     "groupCore": "基本",
     "groupResources": "リソース",
@@ -164,6 +165,13 @@
     "peak": "ピーク {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "一致の種類",
+    "valueLabel": "一致する値",
+    "actionLabel": "処理",
+    "providerPlaceholder": "ルールセットを選択",
+    "emptyProviders": "先に共有ルールでルールセットをインポートしてください。",
+    "coreOnly": "{{matcher}} はコアで評価されるためオフラインでテストできません。",
+    "inherit": "共有ルールを継承",
     "emptyValue": "ルール #{{index}} の一致条件を入力してください",
     "invalidCidr": "ルール #{{index}} の「{{value}}」は有効な IPv4 CIDR ではありません（例: 192.168.0.0/16）",
     "actionProxy": "プロキシ",

@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "Edita las reglas de aplicación en la página Aplicaciones"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "Valor de regla no válido: {{value}}",
+    "ProviderFormatMismatch": "MRS requiere reglas de dominio o de CIDR IP",
+    "ProviderUrlInvalid": "Se requiere una URL HTTP(S) sin credenciales ni fragmento",
+    "ProviderNameInvalid": "Nombre de conjunto de reglas no válido",
     "InvalidNodeId": "ID de nodo no válido",
     "DuplicateNodeId": "ID de nodo duplicado",
     "MustBeObject": "La configuración del proxy debe ser un objeto",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "El nombre del archivo no coincide con el proceso {{expected}}"
   },
   "intervalField": {
+    "RuleProviderSecs": "Intervalo de actualización de {{name}}",
     "DelayTestIntervalMins": "el intervalo de prueba de latencia",
     "SubscriptionUpdateIntervalMins": "el intervalo de actualización de «{{subscription}}»",
     "NodeMonitorIntervalSecs": "el intervalo de monitorización de nodos",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "el límite de latencia de monitorización"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}: falta el conjunto de reglas {{name}}",
     "ManualNodeGroup": "El grupo al que hace referencia el nodo manual «{{node}}» no existe",
     "ListenerExit": "La salida a la que hace referencia el listener «{{listener}}» no existe",
     "SubscriptionFallbackListener": "El proxy de respaldo de la suscripción «{{subscription}}» no existe",

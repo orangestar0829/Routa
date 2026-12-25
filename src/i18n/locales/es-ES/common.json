@@ -95,6 +95,7 @@
     "tunNotReady": "No listo"
   },
   "nav": {
+    "sharedRouting": "Reglas compartidas",
     "ariaLabel": "Navegación principal",
     "groupCore": "Principal",
     "groupResources": "Recursos",
@@ -164,6 +165,13 @@
     "peak": "Pico {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "Tipo de coincidencia",
+    "valueLabel": "Valor de coincidencia",
+    "actionLabel": "Acción",
+    "providerPlaceholder": "Seleccionar conjunto de reglas",
+    "emptyProviders": "Importa primero un conjunto en Reglas compartidas.",
+    "coreOnly": "El núcleo evalúa {{matcher}}; no se puede probar sin conexión.",
+    "inherit": "Heredar reglas compartidas",
     "emptyValue": "El valor de coincidencia de la regla n.º {{index}} no puede estar vacío",
     "invalidCidr": "La regla n.º {{index}} «{{value}}» no es un CIDR IPv4 válido (p. ej., 192.168.0.0/16)",
     "actionProxy": "Proxy",

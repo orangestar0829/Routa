@@ -95,6 +95,7 @@
     "tunNotReady": "未就绪"
   },
   "nav": {
+    "sharedRouting": "共享规则",
     "ariaLabel": "主导航",
     "groupCore": "常用",
     "groupResources": "资源",
@@ -164,6 +165,13 @@
     "peak": "峰值 {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "匹配类型",
+    "valueLabel": "匹配内容",
+    "actionLabel": "处理方式",
+    "providerPlaceholder": "选择规则集",
+    "emptyProviders": "请先在「共享规则」导入规则集。",
+    "coreOnly": "{{matcher}} 由内核匹配，无法离线验证。",
+    "inherit": "继承共享规则",
     "emptyValue": "第 {{index}} 条规则的匹配内容不能为空",
     "invalidCidr": "第 {{index}} 条规则「{{value}}」不是有效的 IPv4 CIDR（例如 192.168.0.0/16）",
     "actionProxy": "代理",

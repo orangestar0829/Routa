@@ -30,6 +30,7 @@ type NavLabelKey =
   | "nav.overview"
   | "nav.apps"
   | "nav.processRouting"
+  | "nav.sharedRouting"
   | "nav.listeners"
   | "nav.subscriptions"
   | "nav.nodes"
@@ -49,6 +50,7 @@ const NAV_GROUPS: NavGroupDef[] = [
       { path: "/", labelKey: "nav.overview", icon: <IconHome size="large" /> },
       { path: "/apps", labelKey: "nav.apps", icon: <IconBolt size="large" /> },
       { path: "/process-routing", labelKey: "nav.processRouting", icon: <IconBranch size="large" /> },
+      { path: "/shared-routing", labelKey: "nav.sharedRouting", icon: <IconBranch size="large" /> },
       { path: "/listeners", labelKey: "nav.listeners", icon: <IconActivity size="large" /> },
     ],
   },
@@ -85,6 +87,7 @@ const ROUTE_LABEL_KEY_BY_PATH: Record<string, NavLabelKey> = {
   "/connections": "nav.connections",
   "/logs": "nav.logs",
   "/settings": "nav.settings",
+  "/shared-routing": "nav.sharedRouting",
 };
 
 export function getLastNonDiagRoute(): { path: string; label: string } {

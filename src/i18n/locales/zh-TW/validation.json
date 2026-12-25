@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "應用程式的規則請在應用程式頁修改"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "無效規則值：{{value}}",
+    "ProviderFormatMismatch": "MRS 只支援網域或 IP CIDR 規則集",
+    "ProviderUrlInvalid": "規則集須使用不含帳號密碼或片段的 HTTP(S) 網址",
+    "ProviderNameInvalid": "規則集名稱無效",
     "InvalidNodeId": "節點 id 無效",
     "DuplicateNodeId": "節點 id 重複",
     "MustBeObject": "代理設定必須是物件",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "檔案名稱與處理程序名稱 {{expected}} 不符"
   },
   "intervalField": {
+    "RuleProviderSecs": "{{name}} 的更新間隔",
     "DelayTestIntervalMins": "測速間隔",
     "SubscriptionUpdateIntervalMins": "訂閱「{{subscription}}」的更新間隔",
     "NodeMonitorIntervalSecs": "節點監測間隔",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "節點監測延遲上限"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}：找不到規則集 {{name}}",
     "ManualNodeGroup": "手動節點「{{node}}」引用的分組不存在",
     "ListenerExit": "監聽器「{{listener}}」引用的出口不存在",
     "SubscriptionFallbackListener": "訂閱「{{subscription}}」的備用代理不存在",

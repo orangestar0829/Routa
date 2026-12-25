@@ -95,6 +95,7 @@
     "tunNotReady": "آماده نیست"
   },
   "nav": {
+    "sharedRouting": "قوانین مشترک",
     "ariaLabel": "ناوبری اصلی",
     "groupCore": "اصلی",
     "groupResources": "منابع",
@@ -164,6 +165,13 @@
     "peak": "اوج {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "نوع تطبیق",
+    "valueLabel": "مقدار تطبیق",
+    "actionLabel": "عمل",
+    "providerPlaceholder": "انتخاب مجموعه قوانین",
+    "emptyProviders": "ابتدا یک مجموعه را در قوانین مشترک وارد کنید.",
+    "coreOnly": "{{matcher}} در هسته ارزیابی می‌شود و به‌صورت آفلاین قابل آزمایش نیست.",
+    "inherit": "استفاده از قوانین مشترک",
     "emptyValue": "مقدار تطبیق قانون شماره {{index}} نمی‌تواند خالی باشد",
     "invalidCidr": "قانون شماره {{index}} «{{value}}» یک IPv4 CIDR معتبر نیست (مثلاً 192.168.0.0/16)",
     "actionProxy": "پراکسی",

@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "Edite regras de aplicativos na página Aplicativos"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "Valor de regra inválido: {{value}}",
+    "ProviderFormatMismatch": "MRS requer regras de domínio ou IP CIDR",
+    "ProviderUrlInvalid": "É necessária uma URL HTTP(S) sem credenciais nem fragmento",
+    "ProviderNameInvalid": "Nome de conjunto de regras inválido",
     "InvalidNodeId": "ID de nó inválido",
     "DuplicateNodeId": "ID de nó duplicado",
     "MustBeObject": "A configuração do proxy deve ser um objeto",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "O nome do arquivo não corresponde ao processo {{expected}}"
   },
   "intervalField": {
+    "RuleProviderSecs": "Intervalo de atualização de {{name}}",
     "DelayTestIntervalMins": "o intervalo de teste de latência",
     "SubscriptionUpdateIntervalMins": "o intervalo de atualização da assinatura \"{{subscription}}\"",
     "NodeMonitorIntervalSecs": "o intervalo de monitoramento de nós",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "o limite de latência do monitoramento de nós"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}: conjunto de regras {{name}} não encontrado",
     "ManualNodeGroup": "O grupo referenciado pelo nó manual \"{{node}}\" não existe",
     "ListenerExit": "A saída referenciada pelo listener \"{{listener}}\" não existe",
     "SubscriptionFallbackListener": "O proxy de fallback da assinatura \"{{subscription}}\" não existe",

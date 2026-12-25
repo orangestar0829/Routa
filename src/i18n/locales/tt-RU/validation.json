@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "Кушымта кагыйдәләрен Кушымталар битендә үзгәртегез"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "Кагыйдә кыйммәте дөрес түгел: {{value}}",
+    "ProviderFormatMismatch": "MRS домен яки IP CIDR кагыйдәләрен генә хуплый",
+    "ProviderUrlInvalid": "Таныклык мәгълүматлары һәм фрагмент булмаган HTTP(S) адресы кирәк",
+    "ProviderNameInvalid": "Кагыйдәләр җыелмасының исеме дөрес түгел",
     "InvalidNodeId": "Төен ID-ы яраксыз",
     "DuplicateNodeId": "Кабатланган төен ID-ы",
     "MustBeObject": "Прокси көйләве объект булырга тиеш",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "Файл исеме {{expected}} процесс исеменә туры килми"
   },
   "intervalField": {
+    "RuleProviderSecs": "{{name}} яңарту аралыгы",
     "DelayTestIntervalMins": "Тоткарлык тикшерү аралыгы",
     "SubscriptionUpdateIntervalMins": "«{{subscription}}» язылуын яңарту аралыгы",
     "NodeMonitorIntervalSecs": "Төен мониторингы аралыгы",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "Төен мониторингы тоткарлык чиге"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}: {{name}} кагыйдәләр җыелмасы табылмады",
     "ManualNodeGroup": "«{{node}}» кулдан өстәлгән төене күрсәткән төркем юк",
     "ListenerExit": "«{{listener}}» тыңлаучысы күрсәткән чыгу юлы юк",
     "SubscriptionFallbackListener": "«{{subscription}}» язылуы өчен резерв прокси юк",

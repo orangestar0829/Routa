@@ -1,4 +1,7 @@
 ﻿# Run as an ordinary Windows user. Both processes use an isolated pipe and temp data.
+# CI can pass the staged, pre-built binaries, with no access to the build workspace.
+param([string]$PreparedBinaries)
+
 $ErrorActionPreference = 'Stop'
 $runDir = Join-Path $env:TEMP ('routa-desktop-host-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $runDir
@@ -11,17 +14,28 @@ $previousCore = $env:ROUTA_TEST_MIHOMO
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {
     $env:ROUTA_TEST_DESKTOP_DIR = $runDir
-    $env:ROUTA_TEST_MIHOMO = (Resolve-Path 'src-tauri/binaries/mihomo-x86_64-pc-windows-msvc.exe').Path
-    cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked --no-run --message-format=json > $buildLog
-    if ($LASTEXITCODE) {
-        Get-Content -LiteralPath $buildLog | ConvertFrom-Json |
-            Where-Object reason -eq 'compiler-message' | ForEach-Object { $_.message.rendered }
-        throw 'Could not build the integration tests.'
+    if ($PreparedBinaries) {
+        $env:ROUTA_TEST_MIHOMO = Join-Path $PreparedBinaries 'mihomo.exe'
+        $service = Join-Path $PreparedBinaries 'service-test.exe'
+        $desktop = Join-Path $PreparedBinaries 'desktop-test.exe'
+        foreach ($file in $env:ROUTA_TEST_MIHOMO, $service, $desktop) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
+                throw "Missing staged integration binary: $file"
+            }
+        }
+    } else {
+        $env:ROUTA_TEST_MIHOMO = (Resolve-Path 'src-tauri/binaries/mihomo-x86_64-pc-windows-msvc.exe').Path
+        cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked --no-run --message-format=json > $buildLog
+        if ($LASTEXITCODE) {
+            Get-Content -LiteralPath $buildLog | ConvertFrom-Json |
+                Where-Object reason -eq 'compiler-message' | ForEach-Object { $_.message.rendered }
+            throw 'Could not build the integration tests.'
+        }
+        $bins = Get-Content -LiteralPath $buildLog | ConvertFrom-Json |
+            Where-Object { $_.reason -eq 'compiler-artifact' -and $_.profile.test -and $_.executable }
+        $service = ($bins | Where-Object { $_.target.name -eq 'routa-procsvc' }).executable
+        $desktop = ($bins | Where-Object { $_.target.name -eq 'routa_lib' }).executable
     }
-    $bins = Get-Content -LiteralPath $buildLog | ConvertFrom-Json |
-        Where-Object { $_.reason -eq 'compiler-artifact' -and $_.profile.test -and $_.executable }
-    $service = ($bins | Where-Object { $_.target.name -eq 'routa-procsvc' }).executable
-    $desktop = ($bins | Where-Object { $_.target.name -eq 'routa_lib' }).executable
     $fixture = 'server::tests::pipe::managed_core_test::desktop_service_fixture'
     $options = @{
         FilePath = $service
@@ -59,7 +73,8 @@ try {
         throw 'Service fixture failed.'
     }
     foreach ($file in 'done', 'pipe', 'build.jsonl', 'service.out', 'service.err') {
-        Remove-Item -LiteralPath (Join-Path $runDir $file)
+        $path = Join-Path $runDir $file
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }
     Remove-Item -LiteralPath $runDir
 } catch {

@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "Измените правила приложения на странице «Приложения»"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "Недопустимое значение правила: {{value}}",
+    "ProviderFormatMismatch": "MRS поддерживает только доменные правила и IP CIDR",
+    "ProviderUrlInvalid": "Требуется HTTP(S)-адрес без учётных данных и фрагмента",
+    "ProviderNameInvalid": "Недопустимое имя набора правил",
     "InvalidNodeId": "Некорректный ID узла",
     "DuplicateNodeId": "Дублирующийся ID узла",
     "MustBeObject": "Конфигурация прокси должна быть объектом",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "Имя файла не соответствует имени процесса {{expected}}"
   },
   "intervalField": {
+    "RuleProviderSecs": "Интервал обновления {{name}}",
     "DelayTestIntervalMins": "Интервал замера задержки",
     "SubscriptionUpdateIntervalMins": "Интервал обновления подписки «{{subscription}}»",
     "NodeMonitorIntervalSecs": "Интервал мониторинга узлов",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "Лимит задержки мониторинга узлов"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}: набор правил {{name}} не найден",
     "ManualNodeGroup": "Группа, указанная в ручном узле «{{node}}», не существует",
     "ListenerExit": "Выход, указанный для слушателя «{{listener}}», не существует",
     "SubscriptionFallbackListener": "Резервный прокси для подписки «{{subscription}}» не существует",

@@ -26,6 +26,7 @@ function formatNameProblem(reason: NameProblem): string {
 
 function formatProxyProblem(reason: ProxyProblem): string {
   if (typeof reason === "object") {
+    if ("InvalidRoutingValue" in reason) return i18n.t("validation:proxyProblem.InvalidRoutingValue", { value: reason.InvalidRoutingValue.value });
     return i18n.t("validation:proxyProblem.InvalidDomainOrCidr", { value: reason.InvalidDomainOrCidr.value });
   }
   return i18n.t(`validation:proxyProblem.${reason}`);
@@ -50,6 +51,7 @@ export function formatExePathProblem(reason: ExePathProblem): string {
 
 function formatIntervalField(field: IntervalField): string {
   if (typeof field === "object") {
+    if ("RuleProviderSecs" in field) return i18n.t("validation:intervalField.RuleProviderSecs", { name: field.RuleProviderSecs.name });
     return i18n.t("validation:intervalField.SubscriptionUpdateIntervalMins", {
       subscription: field.SubscriptionUpdateIntervalMins.subscription,
     });
@@ -59,6 +61,7 @@ function formatIntervalField(field: IntervalField): string {
 
 function formatDanglingTarget(target: DanglingTarget): string {
   if (typeof target === "object") {
+    if ("RuleProvider" in target) return i18n.t("validation:danglingTarget.RuleProvider", { owner: target.RuleProvider.owner, name: target.RuleProvider.name });
     if ("ManualNodeGroup" in target) {
       return i18n.t("validation:danglingTarget.ManualNodeGroup", { node: target.ManualNodeGroup.node });
     }

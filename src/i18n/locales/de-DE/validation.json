@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "App-Regeln bitte auf der Seite „Apps“ bearbeiten"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "Ungültiger Regelwert: {{value}}",
+    "ProviderFormatMismatch": "MRS benötigt einen Domain- oder IP-CIDR-Regelsatz",
+    "ProviderUrlInvalid": "Eine HTTP(S)-URL ohne Zugangsdaten oder Fragment ist erforderlich",
+    "ProviderNameInvalid": "Ungültiger Regelsatzname",
     "InvalidNodeId": "Ungültige Knoten-ID",
     "DuplicateNodeId": "Doppelte Knoten-ID",
     "MustBeObject": "Proxy-Konfiguration muss ein Objekt sein",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "Dateiname stimmt nicht mit Prozessname {{expected}} überein"
   },
   "intervalField": {
+    "RuleProviderSecs": "Aktualisierungsintervall für {{name}}",
     "DelayTestIntervalMins": "Latenztest-Intervall",
     "SubscriptionUpdateIntervalMins": "Update-Intervall für Abonnement „{{subscription}}“",
     "NodeMonitorIntervalSecs": "Überwachungsintervall",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "Latenzlimit der Überwachung"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}: Regelsatz {{name}} fehlt",
     "ManualNodeGroup": "Die von manuellem Knoten „{{node}}“ referenzierte Gruppe existiert nicht",
     "ListenerExit": "Der von Listener „{{listener}}“ referenzierte Ausgang existiert nicht",
     "SubscriptionFallbackListener": "Fallback-Proxy für Abonnement „{{subscription}}“ existiert nicht",

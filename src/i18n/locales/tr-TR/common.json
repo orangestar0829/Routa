@@ -95,6 +95,7 @@
     "tunNotReady": "Hazır değil"
   },
   "nav": {
+    "sharedRouting": "Paylaşılan kurallar",
     "ariaLabel": "Ana gezinme",
     "groupCore": "Temel",
     "groupResources": "Kaynaklar",
@@ -164,6 +165,13 @@
     "peak": "Tepe {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "Eşleşme türü",
+    "valueLabel": "Eşleşme değeri",
+    "actionLabel": "Eylem",
+    "providerPlaceholder": "Kural kümesi seç",
+    "emptyProviders": "Önce Paylaşılan kurallar bölümünde bir kural kümesi içe aktarın.",
+    "coreOnly": "{{matcher}} çekirdek tarafından değerlendirilir ve çevrimdışı test edilemez.",
+    "inherit": "Paylaşılan kuralları devral",
     "emptyValue": "{{index}}. kuralın eşleşme değeri boş olamaz",
     "invalidCidr": "{{index}}. kuraldaki \"{{value}}\" geçerli bir IPv4 CIDR değil (ör. 192.168.0.0/16)",
     "actionProxy": "Proxy",

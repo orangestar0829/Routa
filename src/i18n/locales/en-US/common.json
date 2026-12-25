@@ -95,6 +95,7 @@
     "tunNotReady": "Not ready"
   },
   "nav": {
+    "sharedRouting": "Shared rules",
     "ariaLabel": "Main navigation",
     "groupCore": "Core",
     "groupResources": "Resources",
@@ -164,6 +165,13 @@
     "peak": "Peak {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "Match type",
+    "valueLabel": "Match value",
+    "actionLabel": "Action",
+    "providerPlaceholder": "Select a rule provider",
+    "emptyProviders": "Import a rule provider in Shared rules first.",
+    "coreOnly": "{{matcher}} is evaluated by the core and cannot be tested offline.",
+    "inherit": "Inherit shared rules",
     "emptyValue": "Rule #{{index}} match value cannot be empty",
     "invalidCidr": "Rule #{{index}} \"{{value}}\" is not a valid IPv4 CIDR (e.g. 192.168.0.0/16)",
     "actionProxy": "Proxy",

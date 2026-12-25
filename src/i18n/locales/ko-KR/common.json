@@ -95,6 +95,7 @@
     "tunNotReady": "준비되지 않음"
   },
   "nav": {
+    "sharedRouting": "공유 규칙",
     "ariaLabel": "주 탐색",
     "groupCore": "기본",
     "groupResources": "리소스",
@@ -164,6 +165,13 @@
     "peak": "최고 {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "일치 유형",
+    "valueLabel": "일치 값",
+    "actionLabel": "동작",
+    "providerPlaceholder": "규칙 집합 선택",
+    "emptyProviders": "먼저 공유 규칙에서 규칙 집합을 가져오세요.",
+    "coreOnly": "{{matcher}}은 코어에서 평가하므로 오프라인에서 테스트할 수 없습니다.",
+    "inherit": "공유 규칙 상속",
     "emptyValue": "규칙 #{{index}}의 일치 값은 비워 둘 수 없습니다",
     "invalidCidr": "규칙 #{{index}}의 \"{{value}}\"은(는) 올바른 IPv4 CIDR이 아닙니다 (예: 192.168.0.0/16)",
     "actionProxy": "프록시",

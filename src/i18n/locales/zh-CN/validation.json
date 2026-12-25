@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "应用的规则请在应用页修改"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "无效规则值：{{value}}",
+    "ProviderFormatMismatch": "MRS 只支持域名或 IP CIDR 规则集",
+    "ProviderUrlInvalid": "规则集须使用不含账号密码或片段的 HTTP(S) 地址",
+    "ProviderNameInvalid": "规则集名称无效",
     "InvalidNodeId": "节点 id 无效",
     "DuplicateNodeId": "节点 id 重复",
     "MustBeObject": "代理配置必须是对象",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "文件名与进程名 {{expected}} 不符"
   },
   "intervalField": {
+    "RuleProviderSecs": "{{name}} 的更新间隔",
     "DelayTestIntervalMins": "测速间隔",
     "SubscriptionUpdateIntervalMins": "订阅「{{subscription}}」的更新间隔",
     "NodeMonitorIntervalSecs": "节点监测间隔",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "节点监测延迟上限"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}：找不到规则集 {{name}}",
     "ManualNodeGroup": "手动节点「{{node}}」引用的分组不存在",
     "ListenerExit": "监听器「{{listener}}」引用的出口不存在",
     "SubscriptionFallbackListener": "订阅「{{subscription}}」的备用代理不存在",

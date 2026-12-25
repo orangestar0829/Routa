@@ -95,6 +95,7 @@
     "tunNotReady": "Nicht bereit"
   },
   "nav": {
+    "sharedRouting": "Gemeinsame Regeln",
     "ariaLabel": "Hauptnavigation",
     "groupCore": "Allgemein",
     "groupResources": "Ressourcen",
@@ -164,6 +165,13 @@
     "peak": "Spitze {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "Regeltyp",
+    "valueLabel": "Vergleichswert",
+    "actionLabel": "Aktion",
+    "providerPlaceholder": "Regelsatz auswählen",
+    "emptyProviders": "Zuerst einen Regelsatz unter „Gemeinsame Regeln“ importieren.",
+    "coreOnly": "{{matcher}} wird vom Kern ausgewertet und kann nicht offline getestet werden.",
+    "inherit": "Gemeinsame Regeln übernehmen",
     "emptyValue": "Vergleichswert in Regel #{{index}} darf nicht leer sein",
     "invalidCidr": "Regel #{{index}} „{{value}}“ ist kein gültiges IPv4-CIDR (z. B. 192.168.0.0/16)",
     "actionProxy": "Proxy",

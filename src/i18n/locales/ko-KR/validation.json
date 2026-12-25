@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "앱 규칙은 앱 페이지에서 수정하세요"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "잘못된 규칙 값: {{value}}",
+    "ProviderFormatMismatch": "MRS는 도메인 또는 IP CIDR 규칙만 지원합니다",
+    "ProviderUrlInvalid": "인증 정보나 프래그먼트가 없는 HTTP(S) URL이 필요합니다",
+    "ProviderNameInvalid": "잘못된 규칙 집합 이름",
     "InvalidNodeId": "유효하지 않은 노드 ID입니다",
     "DuplicateNodeId": "중복된 노드 ID입니다",
     "MustBeObject": "프록시 구성은 객체여야 합니다",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "파일 이름이 프로세스 이름 {{expected}}와(과) 일치하지 않습니다"
   },
   "intervalField": {
+    "RuleProviderSecs": "{{name}} 업데이트 간격",
     "DelayTestIntervalMins": "지연 측정 간격",
     "SubscriptionUpdateIntervalMins": "구독 \"{{subscription}}\" 업데이트 간격",
     "NodeMonitorIntervalSecs": "노드 모니터링 간격",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "노드 모니터링 지연 상한"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}: 규칙 집합 {{name}}을 찾을 수 없습니다",
     "ManualNodeGroup": "수동 노드 \"{{node}}\"이(가) 참조하는 그룹이 존재하지 않습니다",
     "ListenerExit": "리스너 \"{{listener}}\"이(가) 참조하는 출구가 존재하지 않습니다",
     "SubscriptionFallbackListener": "구독 \"{{subscription}}\"의 대체 프록시가 존재하지 않습니다",

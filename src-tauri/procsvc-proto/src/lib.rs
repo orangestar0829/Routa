@@ -7,7 +7,8 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
 // v15 adds Request::ListeningOwners / Response::ListeningOwners so privileged
 // TCP listener ownership can be verified across UID boundaries on macOS/Linux.
-pub const PROTO_VERSION: u32 = 15;
+// v16 additionally accepts bounded rule providers; older managed services must be updated.
+pub const PROTO_VERSION: u32 = 16;
 pub const MAX_LISTENING_OWNER_PORTS: usize = 256;
 pub const PIPE_NAME: &str = r"\\.\pipe\RoutaProcSvc";
 pub const SERVICE_NAME: &str = "RoutaProcSvc";
@@ -669,7 +670,7 @@ mod tests {
 
         let ds = serde_json::to_string(&DesiredState { rules: vec![], routa_pid: 1 }).unwrap();
         assert!(!ds.contains("on_routa_exit"));
-        assert_eq!(PROTO_VERSION, 15);
+        assert_eq!(PROTO_VERSION, 16);
         for gb in [
             GuardBackendState::Active,
             GuardBackendState::Unavailable { reason: "btf missing".into() },

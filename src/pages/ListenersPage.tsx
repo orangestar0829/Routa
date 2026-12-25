@@ -238,6 +238,8 @@ export function ListenerFormModal({
       : null,
   );
 
+  const { t: commonT } = useTranslation("common");
+  const [inherits, setInherits] = useState(!!listener.inherit_shared_rules);
   const [rules, setRules] = useState<PortRule[]>(listener.routing?.rules ?? []);
   const [unmatched, setUnmatched] = useState<RuleAction>(listener.routing?.unmatched ?? "Proxy");
   const [pickingSingle, setPickingSingle] = useState(false);
@@ -340,6 +342,7 @@ export function ListenerFormModal({
       user_enabled: userEnabled,
       auth: authEnabled ? { username, password } : null,
       exit: nextExit.id,
+      inherit_shared_rules: inherits,
       routing: mode === "rules" ? { rules, unmatched } : null,
     };
 
@@ -480,6 +483,8 @@ export function ListenerFormModal({
             </RadioGroup>
           </div>
 
+          <Space><Switch aria-label={commonT("routingEditor.inherit")} checked={inherits} onChange={setInherits} />{commonT("routingEditor.inherit")}</Space>
+          {inherits && <Typography.Text type="secondary">{commonT("nav.listeners")} → {commonT("nav.sharedRouting")} → {commonT("routingEditor.unmatchedTarget")}</Typography.Text>}
           {mode !== "direct" && (
             <div
               style={{
@@ -604,6 +609,8 @@ export function ListenerFormModal({
 
           {mode === "rules" && (
             <ListenerRoutingEditor
+              inherited={inherits ? model?.shared_rules?.filter((r) => r.enabled) ?? [] : []}
+              providers={model?.shared_rule_providers ?? []}
               rules={rules}
               unmatched={unmatched}
               onRulesChange={setRules}

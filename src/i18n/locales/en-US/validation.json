@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "Please edit app rules on the Apps page"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "Invalid rule value: {{value}}",
+    "ProviderFormatMismatch": "MRS requires a domain or IP CIDR provider",
+    "ProviderUrlInvalid": "A rule provider requires an HTTP(S) URL without credentials or fragment",
+    "ProviderNameInvalid": "Invalid rule provider name",
     "InvalidNodeId": "Invalid node ID",
     "DuplicateNodeId": "Duplicate node ID",
     "MustBeObject": "Proxy config must be an object",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "File name does not match process name {{expected}}"
   },
   "intervalField": {
+    "RuleProviderSecs": "Update interval for {{name}}",
     "DelayTestIntervalMins": "Latency test interval",
     "SubscriptionUpdateIntervalMins": "Update interval for subscription \"{{subscription}}\"",
     "NodeMonitorIntervalSecs": "Node monitor interval",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "Node monitor latency limit"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}: missing rule provider {{name}}",
     "ManualNodeGroup": "Group referenced by manual node \"{{node}}\" does not exist",
     "ListenerExit": "Exit referenced by listener \"{{listener}}\" does not exist",
     "SubscriptionFallbackListener": "Fallback proxy for subscription \"{{subscription}}\" does not exist",

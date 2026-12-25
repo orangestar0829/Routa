@@ -95,6 +95,7 @@
     "tunNotReady": "Belum siap"
   },
   "nav": {
+    "sharedRouting": "Aturan bersama",
     "ariaLabel": "Navigasi utama",
     "groupCore": "Utama",
     "groupResources": "Sumber Daya",
@@ -164,6 +165,13 @@
     "peak": "Puncak {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "Jenis pencocokan",
+    "valueLabel": "Nilai pencocokan",
+    "actionLabel": "Tindakan",
+    "providerPlaceholder": "Pilih kumpulan aturan",
+    "emptyProviders": "Impor kumpulan aturan di Aturan bersama terlebih dahulu.",
+    "coreOnly": "{{matcher}} dievaluasi oleh inti dan tidak dapat diuji secara luring.",
+    "inherit": "Warisi aturan bersama",
     "emptyValue": "Nilai pencocokan aturan #{{index}} tidak boleh kosong",
     "invalidCidr": "Aturan #{{index}} \"{{value}}\" bukan IPv4 CIDR yang valid (mis. 192.168.0.0/16)",
     "actionProxy": "Proksi",

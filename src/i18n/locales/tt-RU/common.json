@@ -95,6 +95,7 @@
     "tunNotReady": "Әзер түгел"
   },
   "nav": {
+    "sharedRouting": "Уртак кагыйдәләр",
     "ariaLabel": "Төп навигация",
     "groupCore": "Төп",
     "groupResources": "Ресурслар",
@@ -164,6 +165,13 @@
     "peak": "Пик {{rate}}"
   },
   "routingEditor": {
+    "matcherLabel": "Туры килү төре",
+    "valueLabel": "Туры килү кыйммәте",
+    "actionLabel": "Гамәл",
+    "providerPlaceholder": "Кагыйдәләр җыелмасын сайлау",
+    "emptyProviders": "Башта Уртак кагыйдәләр бүлегендә җыелманы импортлагыз.",
+    "coreOnly": "{{matcher}} төштә тикшерелә, челтәрсез сынап булмый.",
+    "inherit": "Уртак кагыйдәләрне куллану",
     "emptyValue": "{{index}}-нче кагыйдәнең туры килү кыйммәте буш була алмый",
     "invalidCidr": "{{index}}-нче кагыйдәдәге «{{value}}» дөрес IPv4 CIDR түгел (мәсәлән, 192.168.0.0/16)",
     "actionProxy": "Прокси",

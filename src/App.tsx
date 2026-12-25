@@ -10,6 +10,7 @@ import { AppShell } from "./components/AppShell";
 import { ExitConfirmDialog } from "./components/ExitConfirmDialog";
 import { getSemiLocale, isRtlLocale, syncResolvedLanguage } from "./i18n";
 import { setDetectedGuardSupport, setDetectedPlatform } from "./lib/processRule";
+import { SharedRoutingPage } from "./pages/SharedRouting";
 import { AppsPage } from "./pages/AppsPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { DiagnosticsPage } from "./pages/DiagnosticsPage";
@@ -44,6 +45,7 @@ function ApplicationShell() {
       <ExitConfirmDialog />
       <Routes>
         <Route path="/" element={<OverviewPage />} />
+        <Route path="/shared-routing" element={<SharedRoutingPage />} />
         <Route path="/listeners" element={<ListenersPage />} />
         <Route path="/apps" element={<AppsPage />} />
         <Route path="/process-routing" element={<ProcessRoutingPage />} />

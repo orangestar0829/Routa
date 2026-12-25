@@ -24,6 +24,10 @@
     "AppRuleEditInAppsPage": "アプリのルールはアプリ画面で変更してください"
   },
   "proxyProblem": {
+    "InvalidRoutingValue": "無効なルール値：{{value}}",
+    "ProviderFormatMismatch": "MRS はドメインまたは IP CIDR のルールのみをサポートします",
+    "ProviderUrlInvalid": "認証情報やフラグメントを含まない HTTP(S) URL が必要です",
+    "ProviderNameInvalid": "ルールセット名が無効です",
     "InvalidNodeId": "ノード ID が無効です",
     "DuplicateNodeId": "ノード ID が重複しています",
     "MustBeObject": "プロキシ設定はオブジェクトである必要があります",
@@ -49,6 +53,7 @@
     "GuardFileNameMismatch": "ファイル名がプロセス名 {{expected}} と一致しません"
   },
   "intervalField": {
+    "RuleProviderSecs": "{{name}} の更新間隔",
     "DelayTestIntervalMins": "遅延測定間隔",
     "SubscriptionUpdateIntervalMins": "サブスクリプション「{{subscription}}」の更新間隔",
     "NodeMonitorIntervalSecs": "ノード監視間隔",
@@ -56,6 +61,7 @@
     "NodeMonitorLatencyLimitMs": "ノード監視の遅延上限"
   },
   "danglingTarget": {
+    "RuleProvider": "{{owner}}：ルールセット {{name}} が見つかりません",
     "ManualNodeGroup": "手動ノード「{{node}}」が参照するグループが存在しません",
     "ListenerExit": "リスナー「{{listener}}」が参照する出口が存在しません",
     "SubscriptionFallbackListener": "サブスクリプション「{{subscription}}」のフォールバックプロキシが存在しません",

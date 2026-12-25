@@ -27,6 +27,14 @@ async saveProxy(l: Listener, target: Exit) : Promise<Result<ApplyOutcome, Valida
     else return { status: "error", error: e  as any };
 }
 },
+async saveSharedRouting(rules: SharedRule[], providers: SharedRuleProvider[]) : Promise<Result<ApplyOutcome, ValidationError[]>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_shared_routing", { rules, providers }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async deleteListener(id: ListenerId) : Promise<Result<ApplyOutcome, ValidationError[]>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("delete_listener", { id }) };
@@ -730,7 +738,7 @@ export type CoreStopReason =
  * An apply failed and even the empty config could not be loaded.
  */
 "FailClosed"
-export type DanglingTarget = { ManualNodeGroup: { node: string; group_id: string } } | { ListenerExit: { listener: string; exit_id: string } } | { SubscriptionFallbackListener: { subscription: string } } | { SubscriptionFallbackExit: { subscription: string; exit_id: string } } | "ExitNotFound" | "NotGroupMember" | "ExitNotGroup" | "ReplacementIsDeletedNode" | "ShuttingDown" | "SubscriptionPreviewStale" | "SubscriptionUrlDuplicate" | "ReplacementRequired" | "ReplacementUnavailable" | "ReplacementFromOtherSource" | "SubscriptionRestoreExpired"
+export type DanglingTarget = { RuleProvider: { owner: string; name: string } } | { ManualNodeGroup: { node: string; group_id: string } } | { ListenerExit: { listener: string; exit_id: string } } | { SubscriptionFallbackListener: { subscription: string } } | { SubscriptionFallbackExit: { subscription: string; exit_id: string } } | "ExitNotFound" | "NotGroupMember" | "ExitNotGroup" | "ReplacementIsDeletedNode" | "ShuttingDown" | "SubscriptionPreviewStale" | "SubscriptionUrlDuplicate" | "ReplacementRequired" | "ReplacementUnavailable" | "ReplacementFromOtherSource" | "SubscriptionRestoreExpired"
 /**
  * Latest delay result per proxy name.
  */
@@ -778,7 +786,7 @@ export type DesktopCapabilities = { process_routing: boolean; tun: boolean; guar
 export type DesktopPlatform = "windows" | "macos" | "linux"
 export type DesktopState = { platform: DesktopPlatform; capabilities: DesktopCapabilities; preferences: UiPreferences; resolved_language: ResolvedLanguage; connection: CaptureMode | null; requested: CaptureMode | null; error: BackendError | null; auto_tun: AutoTun | null; tun_block_reason: BackendError | null; core_service_available: boolean; taskbar_status_supported: boolean }
 export type DnsMode = "FakeIp" | "System"
-export type DuplicateKind = "ManualNode" | "NodeGroup" | "Subscription" | "Exit" | "ExitOrSubscription" | "Listener"
+export type DuplicateKind = "RuleProvider" | "ManualNode" | "NodeGroup" | "Subscription" | "Exit" | "ExitOrSubscription" | "Listener"
 export type ErrorCode = "ValidationFailed" | "OperationFailed" | "MultipleErrors" | "UserCancelled" | "ShuttingDown" | "UnsupportedOnPlatform" | "YamlParseFailed" | "NoNodesFound" | "SingleNodeExpected" | "NodeMustBeMapping" | "NodeMissingField" | "NoShareLinkFound" | "UnrecognizedShareLink" | "OpenLogDirFailed" | "InvalidTailscaleLoginUrl" | "OpenBrowserFailed" | "ReadCoreLogFailed" | "ApplyPartialListeners" | "ApplyFailed" | "CoreNotRunningDeferred" | "UiPrefsReadFailed" | "UiPrefsWriteFailed" | "NoAvailableSystemProxyPort" | "InvalidPortRange" | "SystemProxyEntryMissing" | "SystemProxyWindowsOnly" | "SystemProxyApplyFailed" | "DefaultProxyServiceNotReady" | "NodeStaleSelectAgain" | "SelectDefaultListenerFirst" | "DefaultProxyUnconfigured" | "DefaultListenerDeleted" | "EnableDefaultListenerFirst" | "DefaultListenerNotEffective" | "SystemProxyRequiresMixed" | "SystemProxyRequiresLocalIpv4" | "TunUnsupportedOnPlatform" | "TunRequiresServiceInstall" | "TunRequiresRunningService" | "TunWaitingAdapter" | "TunSelectDefaultExit" | "TunAdapterNotReady" | "TunServiceNotHostingCore" | "TunExitUnavailable" | "TunApplyFailed" | "TunRouteConflict" | "TunRouteCheckFailed" | "CoreNotRunning" | "CoreStartFailed" | "CoreReloadFailed" | "CoreWaitingPortRelease" | "ControllerPortBusy" | "CorePortListenTimeout" | "CoreReadyTimeout" | "ProxyConfigUpdatedRetry" | "StoreFileUnreadableSkipped" | "StoreFileBackedUpReset" | "StoreFileBackupFailedReadonly" | "StoreSaveModelFailed" | "StoreSaveTrafficFailed" | "SubscriptionUrlInvalid" | "SubscriptionUrlHttpOnly" | "SubscriptionUrlDuplicate" | "SubscriptionDownloadFirst" | "SubscriptionNotFound" | "SubscriptionUrlChangedDiscarded" | "SubscriptionEmptyNodes" | "SubscriptionUnrecognizedContent" | "SubscriptionCoreRejected" | "SubscriptionTooLarge" | "SubscriptionHttpFailed" | "SubscriptionDirectAndProxyFailed" | "TailscaleNotInstalled" | "TailscaleNotResponding" | "TailscaleRunFailed" | "TailscaleParseFailed" | "TailscaleDisconnected" | "RuleNotFound" | "NodeSwitchUnconfirmedReverted" | "RuleSaveUnconfirmedReverted" | "RuleEnableUnconfirmedReverted" | "RuleDisableUnconfirmedReverted" | "AppRoutingUnconfirmedReverted" | "AppDisableUnconfirmedReverted" | "AppConfigUnconfirmedReverted" | "RuleUnconfirmedRetry" | "ComponentOwnedByOtherUser" | "ComponentError" | "ComponentStartFailed" | "ServiceHelperMissing" | "BundledCoreMissing" | "ServiceCommandBadArgs" | "ServiceCommandAdminRequired" | "ServiceCommandFailed" | "ServiceCommandExited" | "ServiceElevateFailed" | "ServiceUnsupportedOnPlatform" | "ServiceOperationInProgress" | "ServiceSyncTaskNotStarted" | "ServiceSyncTaskStopped" | "ServiceSyncPauseTimeout" | "ServiceModeSwitchUnconfirmed" | "ServiceUnreachableManualRetry" | "ServiceAttachFailed" | "ServiceConnectionLost" | "ServiceNotResponding" | "ServiceBusy" | "ServiceConnectFailed" | "ServiceIdentityVerifyFailed" | "ServiceProtocolError" | "ExitDisableUnconfirmed" | "ExitDisableServiceStopped" | "ExitDisableServiceNeedsUpdate" | "ExitDisableOwnedByOtherUser" | "ExitDisableComponentError" | "RuleApplyUnknownRetry" | "RuleApplyReplyInvalidRetry" | "RuleWaitingForTun" | "RuleWaitingForManagedTun" | "RuleWaitingForConfirm" | "RuleWaitingForAppConfig" | "RuleOutboundInterfaceUnavailable" | "RuleNodeOrInterfaceUnavailable" | "RuleServiceUnreachable" | "RuleApplyFailedRetry" | "RuleGuardStateUnconfirmed" | "RuleWaitingForPath" | "RulePartialPathMismatch" | "RuleNoBlockablePath" | "RuleTunNotReadyBlocked" | "GuardPartialPathsUnlearned" | "GuardServiceNotInstalled" | "GuardServiceNeedsUpdate" | "GuardServiceOwnedByOther" | "GuardServiceStopped" | "GuardWaitingConfirmation" | "AppNotFound" | "AppNotInstalledOrUnbound" | "AppDetectFailed" | "AppLaunchFailed" | "AppInvalidDownloadUrl" | "AppNameEmpty" | "AppProcessesEmpty" | "AppInvalidProcess" | "AppSourceRuleChanged" | "AppTailscaleInterfaceMismatch" | "AppSaveConfigFailed" | "AppSelectNodeFirst" | "AppRuleRemoved" | "AppExitUnavailable" | "OpenFilePickerFailed" | "PickFileFailed" | "UpdateNoneReady" | "UpdateVerifyFailedDeleted" | "UpdateMissingPubkey" | "UpdateInitFailed" | "UpdateCheckFailed" | "UpdateDownloadFailed" | "UpdateVerifyFailed" | "UpdateSaveFailed" | "UpdatePrepareInstallerFailed" | "UpdateNotifyServiceFailed"
 export type ExePathProblem = "Empty" | "InvalidChars" | "NetworkOrDevicePath" | "NotAbsoluteLocalPath" | "NotExe" | "ProcessNameEmpty" | "ProcessNameContainsPath" | "ProcessNameInvalidChars" | "ControlChars" | "ForbiddenSelfOrCore" | "ScriptNotSupported" | { GuardFileNameMismatch: { expected: string } }
 export type Exit = { id: ExitId; name: string; kind: ExitKind; interface: InterfaceGuid | null }
@@ -843,14 +851,14 @@ auto_exits: string[] }
 export type InterfaceGuid = string
 export type InterruptionReason = "RoutaCrashed" | "ServiceRestarted"
 export type InterruptionView = { at_unix: number; reason: InterruptionReason }
-export type IntervalField = "DelayTestIntervalMins" | { SubscriptionUpdateIntervalMins: { subscription: string } } | "NodeMonitorIntervalSecs" | "NodeMonitorFailThreshold" | "NodeMonitorLatencyLimitMs"
+export type IntervalField = { RuleProviderSecs: { name: string } } | "DelayTestIntervalMins" | { SubscriptionUpdateIntervalMins: { subscription: string } } | "NodeMonitorIntervalSecs" | "NodeMonitorFailThreshold" | "NodeMonitorLatencyLimitMs"
 export type JsonValue = null | boolean | number | string | JsonValue[] | Partial<{ [key in string]: JsonValue }>
 /**
  * User-selected language preference persisted in `ui-preferences.json`.
  */
 export type Language = "Auto" | "ZhCn" | "ZhTw" | "EnUs" | "RuRu" | "FaIr" | "TtRu" | "IdId" | "Ar" | "KoKr" | "TrTr" | "DeDe" | "EsEs" | "JaJp" | "PtBr"
 export type LaunchOutcome = "Launched" | "Focused"
-export type Listener = { id: ListenerId; name: string; listener_type: ListenerType; listen: string; port: number; auth: Auth | null; exit: ExitId | null; user_enabled: boolean; routing?: ListenerRouting | null; 
+export type Listener = { id: ListenerId; name: string; listener_type: ListenerType; listen: string; port: number; auth: Auth | null; exit: ExitId | null; user_enabled: boolean; inherit_shared_rules?: boolean; routing?: ListenerRouting | null;
 /**
  * System-owned entry (the system proxy / TUN port). Never listed on the proxy page.
  */
@@ -873,7 +881,7 @@ export type ManualNodeKind =
  * 原样的 mihomo proxy 映射
  */
 { Proxy: { raw: JsonValue } } | { Tailscale: TailscaleOpts }
-export type Model = { subscriptions: Subscription[]; exits: Exit[]; listeners: Listener[]; settings: Settings; manual_nodes: ManualNode[]; node_groups: NodeGroup[]; process_routing: ProcessRouting }
+export type Model = { subscriptions: Subscription[]; exits: Exit[]; listeners: Listener[]; settings: Settings; manual_nodes: ManualNode[]; node_groups: NodeGroup[]; process_routing: ProcessRouting; shared_rules?: SharedRule[]; shared_rule_providers?: SharedRuleProvider[] }
 /**
  * Why a target failed a round.
  */
@@ -1022,7 +1030,7 @@ export type ProxyMode =
  * Everything goes direct; the saved exit and rules are kept.
  */
 "Direct"
-export type ProxyProblem = "InvalidNodeId" | "DuplicateNodeId" | "MustBeObject" | "MissingType" | "TailscaleUseTailscalePage" | "MissingName" | "HostnameEmpty" | { InvalidDomainOrCidr: { value: string } }
+export type ProxyProblem = "ProviderNameInvalid" | "ProviderUrlInvalid" | "ProviderFormatMismatch" | { InvalidRoutingValue: { value: string } } | "InvalidNodeId" | "DuplicateNodeId" | "MustBeObject" | "MissingType" | "TailscaleUseTailscalePage" | "MissingName" | "HostnameEmpty" | { InvalidDomainOrCidr: { value: string } }
 /**
  * Bytes per second.
  */
@@ -1032,7 +1040,15 @@ export type Rate = { up: number; down: number }
  */
 export type ResolvedLanguage = "ZhCn" | "ZhTw" | "EnUs" | "RuRu" | "FaIr" | "TtRu" | "IdId" | "Ar" | "KoKr" | "TrTr" | "DeDe" | "EsEs" | "JaJp" | "PtBr"
 export type RuleAction = "Proxy" | "Direct" | "Reject"
-export type RuleMatch = "Domain" | "DomainSuffix" | "Ipv4Cidr"
+export type RuleMatch = "Domain" | "DomainSuffix" | "Ipv4Cidr" | "Geosite" | "Geoip" | "RuleSet"
+
+export type RuleProviderBehavior = "Domain" | "IpCidr" | "Classical"
+
+export type RuleProviderFormat = "Yaml" | "Text" | "Mrs"
+
+export type SharedRule = { enabled: boolean; matcher: RuleMatch; value: string; action: RuleAction }
+
+export type SharedRuleProvider = { name: string; url: string; behavior: RuleProviderBehavior; format: RuleProviderFormat; interval: number }
 /**
  * Why the rule dialog's save failed: field errors for the form, or a structured error.
  */
