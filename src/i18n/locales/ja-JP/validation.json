@@ -24,6 +24,15 @@
     "AppRuleEditInAppsPage": "アプリのルールはアプリ画面で変更してください"
   },
   "proxyProblem": {
+    "DnsExitMissing": "Select a fixed proxy node or chain exit for DNS",
+    "DnsInvalidProxyDoh": "Proxy DoH requires HTTPS, a literal IP, and a path (no hostnames, query, or fragment)",
+    "DnsInvalidDirect": "Direct DNS requires a literal IP, IP:port, or HTTPS DoH with a literal IP",
+    "DnsInvalidBootstrap": "Bootstrap DNS requires a literal IP, IP:port, or HTTPS DoH with a literal IP",
+    "DnsTooManySuffixes": "At most 256 direct domain suffixes are allowed",
+    "DnsInvalidSuffix": "Enter domain suffixes (Punycode for IDN), without wildcards, IPs or rule syntax",
+    "DnsDuplicateSuffix": "Duplicate direct domain suffix",
+    "DnsExitIneligible": "Select a supported single-node or proxy-chain exit",
+    "DnsValidationUnavailable": "Unable to validate DNS settings; check the core and try again",
     "InvalidRuleTarget": "ルールに有効なノードまたはグループを選択してください",
     "InvalidUnmatchedTarget": "既定の動作はプロキシ、直接接続、拒否のいずれかです",
     "InvalidRoutingValue": "無効なルール値：{{value}}",

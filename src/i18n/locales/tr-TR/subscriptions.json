@@ -1,4 +1,5 @@
 {
+  "applyStopUnconfirmed": "Core stop unconfirmed; current configuration unknown: {{error}}",
   "invalidUrl": "Geçersiz URL",
   "noRecord": "Kayıt yok",
   "applyPartial": "Yapılandırma yalnızca kısmen uygulandı; dinleme portlarını ve etkin bağlantıları kontrol edin",

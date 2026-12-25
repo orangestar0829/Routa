@@ -24,6 +24,7 @@ export function applicationProblem(outcome: ApplyOutcome | null | undefined): st
       ? i18n.t("subscriptions:applyPartial")
       : null;
   }
+  if ("StopUnconfirmed" in outcome) return i18n.t("subscriptions:applyStopUnconfirmed", { error: outcome.StopUnconfirmed.error });
   if ("FailedKeptPrevious" in outcome) {
     return i18n.t("subscriptions:applyKeptPrevious", { error: outcome.FailedKeptPrevious.error });
   }

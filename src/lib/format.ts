@@ -88,6 +88,7 @@ export function applyOutcomeMessages(o: ApplyOutcome): string[] {
     if (o.Reloaded.uncut > 0) lines.push(uncutLine);
     return lines;
   }
+  if ("StopUnconfirmed" in o) return [i18n.t("common:applyOutcome.stopUnconfirmed")];
   if ("FailedKeptPrevious" in o) {
     return [i18n.t("common:applyOutcome.keptPrevious")];
   }

@@ -46,6 +46,15 @@ pub enum ProxyProblem {
     InvalidRoutingValue { value: String },
     InvalidRuleTarget,
     InvalidUnmatchedTarget,
+    DnsExitMissing,
+    DnsInvalidProxyDoh,
+    DnsInvalidDirect,
+    DnsInvalidBootstrap,
+    DnsTooManySuffixes,
+    DnsInvalidSuffix,
+    DnsDuplicateSuffix,
+    DnsExitIneligible,
+    DnsValidationUnavailable,
     InvalidNodeId,
     DuplicateNodeId,
     MustBeObject,
@@ -553,6 +562,9 @@ fn validate_routing(model: &Model, errors: &mut Vec<ValidationError>) {
 pub fn validate(model: &Model) -> Result<(), Vec<ValidationError>> {
     let mut errors = Vec::new();
     validate_routing(model, &mut errors);
+    if let Some(reason) = model.settings.dns_protection.problem() {
+        errors.push(ValidationError::InvalidProxy { name: "DNS".into(), reason });
+    }
 
     check_unique(DuplicateKind::Subscription, model.subscriptions.iter().map(|s| s.name.as_str()), &mut errors);
     check_unique(DuplicateKind::Exit, model.exits.iter().map(|e| e.name.as_str()), &mut errors);

@@ -45,6 +45,7 @@
     "nodeMissing": "節點已失效，請重選"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "已儲存，但核心停止未確認，設定狀態不明；將重試停止後再套用",
     "uncut": "部分連線未能關閉，請檢查核心執行狀態",
     "portBusy": "監聽器「{{name}}」通訊埠被佔用，請更換通訊埠",
     "keptPrevious": "已儲存，但未生效，目前仍使用原設定",

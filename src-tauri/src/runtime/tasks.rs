@@ -103,7 +103,7 @@ async fn supervise(inner: Arc<Inner>) {
                 }
                 Some(exit_code) => {
                     eprintln!("runtime: mihomo exited ({exit_code:?})");
-                    inner.drop_core(&mut eng).await;
+                    inner.drop_core_inner(&mut eng, true).await;
                     inner.status.lock().unwrap().failed_listeners.clear();
                     inner.set_core_state(CoreState::Crashed { exit_code });
                     restart_at = Some(now + backoff_delay(attempt));
@@ -131,7 +131,7 @@ async fn supervise(inner: Arc<Inner>) {
 /// the port is free) or a rejected/failed reload.
 async fn retry_failed_apply(inner: Arc<Inner>) {
     let mut eng = inner.engine.lock().await;
-    if eng.core.is_none() {
+    if eng.core.is_none() || !eng.supervise {
         return;
     }
     let needed = {
@@ -139,7 +139,7 @@ async fn retry_failed_apply(inner: Arc<Inner>) {
         !st.failed_listeners.is_empty()
             || matches!(
                 st.last_apply,
-                Some(ApplyOutcome::FailedClosed { .. } | ApplyOutcome::FailedKeptPrevious { .. })
+                Some(ApplyOutcome::StopUnconfirmed { .. } | ApplyOutcome::FailedClosed { .. } | ApplyOutcome::FailedKeptPrevious { .. })
             )
     };
     if needed {
@@ -223,7 +223,7 @@ async fn monitor_tick(inner: &Arc<Inner>) {
         _ if !has_api => Some(MonitorPause::CoreNotRunning),
         Some(ApplyOutcome::Reloaded { .. }) => None,
         // The core still runs the previous config; results would be stale.
-        Some(ApplyOutcome::FailedKeptPrevious { .. }) => Some(MonitorPause::ConfigNotApplied),
+        Some(ApplyOutcome::StopUnconfirmed { .. } | ApplyOutcome::FailedKeptPrevious { .. }) => Some(MonitorPause::ConfigNotApplied),
         _ => Some(MonitorPause::CoreNotRunning),
     };
     if let Some(reason) = pause {

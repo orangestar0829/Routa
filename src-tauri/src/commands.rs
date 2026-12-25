@@ -825,7 +825,7 @@ pub async fn core_start(rt: Rt<'_>) -> Result<(), ()> {
 pub async fn core_stop(rt: Rt<'_>, desktop: State<'_, Arc<crate::desktop::Desktop>>) -> Result<(), ()> {
     desktop.shutdown(&rt).await;
     rt.stop_core().await;
-    Ok(())
+    if rt.status().core == crate::core::process::CoreState::Stopped { Ok(()) } else { Err(()) }
 }
 
 #[tauri::command]

@@ -1,4 +1,5 @@
 {
+  "applyStopUnconfirmed": "核心停止未確認，設定狀態不明：{{error}}",
   "invalidUrl": "網址無效",
   "noRecord": "尚無紀錄",
   "applyPartial": "設定未完全生效，請檢查監聽通訊埠與現有連線",

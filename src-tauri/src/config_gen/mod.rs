@@ -2,6 +2,10 @@
 //! Everything is built as `serde_yaml_ng` values (never string concatenation)
 //! so any name round-trips; key order is fixed so output is byte-stable.
 
+mod dns;
+#[cfg(test)]
+mod dns_fixtures;
+
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::{Hash, Hasher};
@@ -82,6 +86,8 @@ pub struct GenInput<'a> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Generated {
     pub yaml: String,
+    /// Material DNS policy and actual egress, used to retire old transports and caches.
+    pub protected_dns_fingerprint: Option<u64>,
     pub plan: EffectivePlan,
     /// (group name, member copy name) for each Ok select group whose selection is effective.
     pub selects: Vec<(String, String)>,
@@ -881,6 +887,10 @@ pub fn nodes_check_config(controller_port: u16, secret: &str, sub: &Subscription
 }
 
 pub fn generate(input: &GenInput) -> Generated {
+    generate_base(input, true)
+}
+
+fn generate_base(input: &GenInput, ordinary: bool) -> Generated {
     let model = input.model;
 
     // Every subscription node, for the node page's delay tests.
@@ -1171,7 +1181,10 @@ pub fn generate(input: &GenInput) -> Generated {
             (s(&name), provider_config[name.as_str()].clone())
         }).collect());
     }
+    let protected_dns_fingerprint = (ordinary && model.settings.dns_protection.enabled)
+        .then(|| dns::install(&mut root, model, &fingerprints));
     Generated {
+        protected_dns_fingerprint,
         yaml: serde_yaml_ng::to_string(&root).expect("routing config"),
         plan: EffectivePlan { tun_mode: TunMode::Off, listeners: plan, tun_rules: BTreeMap::new() },
         selects,
@@ -1208,7 +1221,7 @@ pub const FAKE_IP_NAMESERVERS: [&str; 4] = [
 ];
 
 pub fn generate_for_capture(input: &GenInput, mode: TunMode) -> Generated {
-    let mut generated = generate(input);
+    let mut generated = generate_base(input, mode == TunMode::Off);
     let tun_exit = match &mode {
         TunMode::Off => return generated,
         TunMode::Auto => None,

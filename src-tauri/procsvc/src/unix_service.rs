@@ -523,7 +523,7 @@ async fn self_uninstall_and_exit(state: &Arc<Mutex<SessionState>>) -> ! {
     use std::process::Stdio;
 
     // 1. Stop managed core first.
-    state.lock().await.core.stop();
+    let _ = state.lock().await.core.stop();
 
     // 2. Delete LaunchDaemon plist BEFORE launchctl bootout so KeepAlive=true never respawns a zombie.
     let _ = fs::remove_file(LAUNCHD_PLIST);
@@ -1479,9 +1479,13 @@ async fn handle_client_with_timeout(
             Request::Goodbye => {
                 said_goodbye = true;
                 let mut st = state.lock().await;
-                st.core.stop();
+                let stopped = st.core.stop();
                 st.enforce_fallback(RoutaGone::Graceful);
-                let _ = write_response(&mut stream, &Response::Ok).await;
+                let response = match stopped {
+                    Ok(()) => Response::Ok,
+                    Err(message) => Response::CoreStopUnconfirmed { message },
+                };
+                let _ = write_response(&mut stream, &response).await;
                 break;
             }
             Request::Core(op) => {
@@ -1522,7 +1526,7 @@ async fn handle_client_with_timeout(
 
     if attached_pid.is_some() && !said_goodbye && !service_stopping {
         let mut st = state.lock().await;
-        st.core.stop();
+        let _ = st.core.stop();
         st.enforce_fallback(RoutaGone::Crashed);
         st.last_interruption = Some(Interruption {
             at_unix: now_unix(),
@@ -1741,7 +1745,7 @@ async fn run_service_loop() -> Result<(), String> {
 
     serve_listener_loop(listener, Arc::clone(&state), shutdown_rx).await;
 
-    state.lock().await.core.stop();
+    let _ = state.lock().await.core.stop();
     let _ = persist::mark_clean_stop(&data_dir);
     let _ = fs::remove_file(sock_path);
     Ok(())

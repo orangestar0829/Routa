@@ -1,4 +1,5 @@
 {
+  "applyStopUnconfirmed": "Core stop unconfirmed; current configuration unknown: {{error}}",
   "invalidUrl": "잘못된 URL",
   "noRecord": "기록 없음",
   "applyPartial": "구성이 일부만 적용되었습니다. 리슨 포트와 활성 연결을 확인하세요",

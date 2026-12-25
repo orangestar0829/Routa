@@ -227,7 +227,8 @@ pub(crate) fn result_ok(outcome: &ApplyOutcome) -> Result<(), BackendError> {
                     .join(", "),
             )],
         )),
-        ApplyOutcome::FailedKeptPrevious { error }
+        ApplyOutcome::StopUnconfirmed { error }
+        | ApplyOutcome::FailedKeptPrevious { error }
         | ApplyOutcome::FailedClosed { error, .. }
         | ApplyOutcome::FailedCoreStopped { error } => {
             Err(BackendError::detail(ErrorCode::ApplyFailed, error.clone()))

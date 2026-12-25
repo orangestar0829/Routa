@@ -1,4 +1,24 @@
 {
+  "dnsDiversion": {
+    "title": "DNS 分流",
+    "configure": "設定 DNS 分流",
+    "savedPending": "已儲存，未確認生效",
+    "off": "已關閉",
+    "pausedTun": "TUN 中暫停",
+    "exitUnavailable": "出口無法使用，不會改走直連",
+    "activeExit": "代理 DNS 出口：{{name}}",
+    "selectExitError": "請選擇支援的固定節點或代理鏈出口",
+    "unconfirmedSave": "設定已儲存，但核心未確認套用；請檢查核心狀態後重試。",
+    "enable": "啟用 DNS 分流",
+    "intro": "一般代理連接埠共用此 DNS 策略；不修改系統 DNS，也不自動開啟 TUN。儲存有效策略會重新啟動核心，並重新連線。",
+    "proxyExit": "代理 DNS 出口",
+    "exitPlaceholder": "選擇固定節點或代理鏈出口",
+    "proxyDoh": "代理 DoH（HTTPS、IP 位址和路徑）",
+    "directDns": "直連 DNS",
+    "bootstrapDns": "代理節點網域解析 DNS",
+    "suffixes": "直連網域後綴（每行一個）",
+    "domesticDomains": "中國網域使用直連 DNS（需 geosite 資料）"
+  },
   "language": {
     "label": "介面語言",
     "auto": "跟隨系統",

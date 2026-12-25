@@ -1,6 +1,7 @@
 //! Routa 与进程分流服务（RoutaProcSvc）之间命名管道协议：消息类型与分帧。
 
 pub mod managed_config;
+pub mod dns_endpoints;
 pub mod netroute;
 
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -10,7 +11,8 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 // v16 additionally accepts bounded rule providers; older managed services must be updated.
 // v17 additionally supports domain-keyword routing.
 // v18 adds TCP-only chain listeners and bounded UDP dispatch rules.
-pub const PROTO_VERSION: u32 = 18;
+// v19 adds protected DNS configuration and confirmed core retirement.
+pub const PROTO_VERSION: u32 = 19;
 pub const MAX_LISTENING_OWNER_PORTS: usize = 256;
 pub const PIPE_NAME: &str = r"\\.\pipe\RoutaProcSvc";
 pub const SERVICE_NAME: &str = "RoutaProcSvc";
@@ -347,6 +349,8 @@ pub enum Response {
     CoreHttpRejected {
         status: u16,
     },
+    /// The old process still owns its configuration: retry STOP before any new config.
+    CoreStopUnconfirmed { message: String },
     ListeningOwners(std::collections::BTreeMap<u16, u32>),
     /// 请求失败。托管内核在重载结果无法确认时会停止。
     Error(String),
@@ -672,7 +676,10 @@ mod tests {
 
         let ds = serde_json::to_string(&DesiredState { rules: vec![], routa_pid: 1 }).unwrap();
         assert!(!ds.contains("on_routa_exit"));
-        assert_eq!(PROTO_VERSION, 18);
+        assert_eq!(PROTO_VERSION, 19);
+        let pending = Response::CoreStopUnconfirmed { message: "timeout".into() };
+        let encoded = encode(&pending).unwrap();
+        assert_eq!(decode::<Response>(&encoded[4..]).unwrap(), pending);
         for gb in [
             GuardBackendState::Active,
             GuardBackendState::Unavailable { reason: "btf missing".into() },

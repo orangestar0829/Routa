@@ -45,6 +45,7 @@
     "nodeMissing": "Node tidak ditemukan, pilih ulang"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "Saved, but the core has not confirmed shutdown. Configuration state is unknown; stop will be retried before applying.",
     "uncut": "Sebagian koneksi tidak dapat ditutup; periksa status inti",
     "portBusy": "Port listener \"{{name}}\" sedang digunakan; pilih port lain",
     "keptPrevious": "Tersimpan, tetapi belum diterapkan; masih memakai konfigurasi sebelumnya",

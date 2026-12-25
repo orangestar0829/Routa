@@ -1,4 +1,24 @@
 {
+  "dnsDiversion": {
+    "title": "DNS diversion",
+    "configure": "Configure DNS diversion",
+    "savedPending": "Saved; application unconfirmed",
+    "off": "Off",
+    "pausedTun": "Paused in TUN mode",
+    "exitUnavailable": "Exit unavailable; no direct fallback",
+    "activeExit": "Proxy DNS exit: {{name}}",
+    "selectExitError": "Select a supported fixed node or proxy-chain exit",
+    "unconfirmedSave": "Saved, but the core has not confirmed application; check the core and retry.",
+    "enable": "Enable DNS diversion",
+    "intro": "Ordinary proxy ports share this DNS policy. It does not change system DNS or enable TUN. Saving a changed effective policy restarts the core and reconnects existing connections.",
+    "proxyExit": "Proxy DNS exit",
+    "exitPlaceholder": "Choose a fixed node or proxy-chain exit",
+    "proxyDoh": "Proxy DoH (HTTPS, literal IP and path)",
+    "directDns": "Direct DNS",
+    "bootstrapDns": "Proxy-node bootstrap DNS",
+    "suffixes": "Direct domain suffixes (one per line)",
+    "domesticDomains": "Use direct DNS for Chinese domains (requires geosite data)"
+  },
   "language": {
     "label": "표시 언어",
     "auto": "시스템 설정 따르기",

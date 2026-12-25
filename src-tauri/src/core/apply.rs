@@ -51,6 +51,7 @@ pub enum ApplyOutcome {
     NotRunning {
         start_error: Option<String>,
     },
+    StopUnconfirmed { error: String },
 }
 
 /// Listener names that existed in `old` and whose traffic must not continue as
@@ -84,6 +85,8 @@ pub struct Applier {
     last_plan: Option<EffectivePlan>,
     /// Last config mihomo accepted (what it currently holds in memory).
     last_yaml: Option<String>,
+    protected_dns_fingerprint: Option<u64>,
+    stop_pending: bool,
 }
 
 pub(super) fn write_atomic(path: &Path, content: &str) -> std::io::Result<()> {
@@ -113,6 +116,8 @@ impl Applier {
             config_path,
             last_plan: None,
             last_yaml: None,
+            protected_dns_fingerprint: None,
+            stop_pending: false,
         }
     }
 
@@ -133,6 +138,19 @@ impl Applier {
             }
         }
         (self.ports.listening_owners(ports), false)
+    }
+
+    pub fn stop_pending(&self) -> bool { self.stop_pending }
+    pub fn mark_stop_pending(&mut self) { self.stop_pending = true; }
+
+    pub fn has_protected_dns(&self) -> bool {
+        self.protected_dns_fingerprint.is_some()
+    }
+
+    /// Old DNS clients can retain an HTTP connection or dial against the new
+    /// proxy map during hot reload. Change DNS profiles using a fresh core.
+    pub fn requires_dns_restart(&self, next: Option<u64>) -> bool {
+        self.stop_pending || (self.last_yaml.is_some() && self.protected_dns_fingerprint != next)
     }
 
     /// Ids of the listeners in the config mihomo currently holds.
@@ -266,7 +284,8 @@ impl Applier {
     /// Loads an empty config so nothing can leak, then cuts every connection
     /// of `old` and `new` (mihomo may have been running either plan, and
     /// existing connections survive reloads, spike S5). Stops the core if
-    /// even the empty config fails.
+    /// even the empty config fails. DNS-protected profiles skip the empty
+    /// reload, because an outstanding resolver could lose its proxy alias.
     async fn fail_closed(
         &mut self,
         error: String,
@@ -274,8 +293,20 @@ impl Applier {
         new: &EffectivePlan,
         controller_port: u16,
         secret: &str,
-        stop_core: impl AsyncFnOnce(),
+        protected_dns: bool,
+        stop_core: impl AsyncFnOnce() -> std::io::Result<()>,
     ) -> ApplyOutcome {
+        if protected_dns {
+            // The pinned core installs the new proxy map before replacing the
+            // resolver. Removing the DNS alias in an empty-config reload can
+            // make an outstanding old DoH lookup dial directly.
+            if let Err(stop) = stop_core().await {
+                self.stop_pending = true;
+                return ApplyOutcome::StopUnconfirmed { error: format!("{error}; previous core stop is unconfirmed: {stop}") };
+            }
+            self.last_plan = None;
+            return ApplyOutcome::FailedCoreStopped { error };
+        }
         let empty = empty_config(controller_port, secret);
         match self.write_and_reload(&empty).await {
             Ok(()) => {
@@ -299,7 +330,10 @@ impl Applier {
                 ApplyOutcome::FailedClosed { error, uncut }
             }
             Err((_, e2)) => {
-                stop_core().await;
+                if let Err(stop) = stop_core().await {
+                    self.stop_pending = true;
+                    return ApplyOutcome::StopUnconfirmed { error: format!("{error}; {e2}; previous core stop is unconfirmed: {stop}") };
+                }
                 ApplyOutcome::FailedCoreStopped {
                     error: format!("{error}; empty config also failed: {e2}"),
                 }
@@ -313,10 +347,15 @@ impl Applier {
         controller_port: u16,
         secret: &str,
         core_pid: u32,
-        stop_core: impl AsyncFnOnce(),
+        stop_core: impl AsyncFnOnce() -> std::io::Result<()>,
     ) -> ApplyOutcome {
         let old_plan = self.last_plan.clone().unwrap_or_default();
         let affected = affected_listeners(&old_plan, &generated.plan);
+        let protected_dns = self.has_protected_dns() || generated.protected_dns_fingerprint.is_some();
+        if self.requires_dns_restart(generated.protected_dns_fingerprint) {
+            return self.fail_closed("DNS policy changed; a core restart is required".into(), &old_plan,
+                &generated.plan, controller_port, secret, protected_dns, stop_core).await;
+        }
         let affected_tun = affected_tun_processes(&old_plan.tun_rules, &generated.plan.tun_rules);
 
         match self.write_and_reload(&generated.yaml).await {
@@ -327,11 +366,12 @@ impl Applier {
                         // not a valid rollback. Reuse the existing fail-closed path.
                         let error = format!("failed to switch proxy group \"{group}\" to \"{member}\": {e}");
                         return self
-                            .fail_closed(error, &old_plan, &generated.plan, controller_port, secret, stop_core)
+                            .fail_closed(error, &old_plan, &generated.plan, controller_port, secret, protected_dns, stop_core)
                             .await;
                     }
                 }
                 self.last_yaml = Some(generated.yaml.clone());
+                self.protected_dns_fingerprint = generated.protected_dns_fingerprint;
                 self.last_plan = Some(generated.plan.clone());
                 // A connection accepted on a port mihomo still holds would
                 // keep the old route: cut only once those ports are gone.
@@ -349,7 +389,7 @@ impl Applier {
                     let list: Vec<String> = still_held.iter().map(u16::to_string).collect();
                     let error = format!("previous ports {} were not released", list.join(", "));
                     return self
-                        .fail_closed(error, &old_plan, &generated.plan, controller_port, secret, stop_core)
+                        .fail_closed(error, &old_plan, &generated.plan, controller_port, secret, protected_dns, stop_core)
                         .await;
                 }
                 let first_cut_at = tokio::time::Instant::now();
@@ -375,11 +415,11 @@ impl Applier {
                     failed_listeners,
                 }
             }
-            Err((rejected, error)) if !rejected || !affected.is_empty() || old_plan.tun_rules != generated.plan.tun_rules => {
+            Err((rejected, error)) if !rejected || !affected.is_empty() || old_plan.tun_rules != generated.plan.tun_rules || protected_dns => {
                 // Either a tightening change was rejected (mihomo may keep
                 // routing the old way), or the outcome is ambiguous (timeout,
                 // transport error: mihomo may have applied the new config).
-                self.fail_closed(error, &old_plan, &generated.plan, controller_port, secret, stop_core)
+                self.fail_closed(error, &old_plan, &generated.plan, controller_port, secret, protected_dns, stop_core)
                     .await
             }
             Err((_, error)) => {
@@ -434,6 +474,7 @@ mod tests {
             yaml: yaml.into(),
             plan,
             selects: vec![],
+            protected_dns_fingerprint: None,
         }
     }
 
@@ -517,7 +558,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || Ok(()),
             )
             .await;
         assert_eq!(
@@ -546,7 +587,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || Ok(()),
             )
             .await;
         assert!(matches!(out, ApplyOutcome::FailedClosed { .. }), "{out:?}");
@@ -572,7 +613,7 @@ mod tests {
             ..Default::default()
         });
         let new = plan(vec![with_listener_fp(pl("a", "E1", 1, 7001), 99)]);
-        let out = a.apply(generated("NEW", new), 9097, "s", PID, async || {}).await;
+        let out = a.apply(generated("NEW", new), 9097, "s", PID, async || Ok(())).await;
         assert!(matches!(out, ApplyOutcome::FailedClosed { .. }), "{out:?}");
         assert_eq!(*api.closed.lock().unwrap(), vec!["c1"]);
     }
@@ -589,7 +630,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || stopped.set(true),
+                async || { stopped.set(true); Ok(()) },
             )
             .await;
         assert!(
@@ -619,7 +660,7 @@ mod tests {
         let mut after = before.clone();
         after.tun_rules.get_mut(&id).unwrap().exit_fingerprint = 2;
         applier.last_plan = Some(before);
-        let out = applier.apply(generated("NEW", after), 9097, "s", PID, async || {}).await;
+        let out = applier.apply(generated("NEW", after), 9097, "s", PID, async || Ok(())).await;
         assert!(matches!(out, ApplyOutcome::FailedClosed { .. }), "{out:?}");
         assert_eq!(applier.last_plan, Some(EffectivePlan::default()));
     }
@@ -629,13 +670,13 @@ mod tests {
         let api = FakeApi::with_reload_results(vec![Ok(()), Err(rejected())]);
         let (mut a, api, _d, path) = setup(api, owning(&[7001, 7002]));
         let p1 = plan(vec![pl("a", "E1", 1, 7001)]);
-        a.apply(generated("OLD", p1.clone()), 9097, "s", PID, async || {})
+        a.apply(generated("OLD", p1.clone()), 9097, "s", PID, async || Ok(()))
             .await;
         let p2 = plan(vec![pl("a", "E1", 1, 7001), pl("b", "E1", 1, 7002)]);
         let stopped = Cell::new(false);
         let out = a
             .apply(generated("NEW", p2), 9097, "s", PID, async || {
-                stopped.set(true)
+                stopped.set(true); Ok(())
             })
             .await;
         assert!(
@@ -664,7 +705,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || Ok(()),
             )
             .await;
         assert_eq!(
@@ -696,7 +737,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || Ok(()),
             )
             .await;
         assert_eq!(
@@ -714,7 +755,7 @@ mod tests {
         let (mut a, api, _d, _p) = setup(FakeApi::new(), owning(&[]));
         let mut g = generated("Y", plan(vec![]));
         g.selects = vec![("grp".into(), "grp/m1".into())];
-        let out = a.apply(g, 9097, "s", PID, async || {}).await;
+        let out = a.apply(g, 9097, "s", PID, async || Ok(())).await;
         assert!(matches!(out, ApplyOutcome::Reloaded { .. }), "{out:?}");
         assert_eq!(
             *api.selects.lock().unwrap(),
@@ -739,7 +780,7 @@ mod tests {
             ("third".into(), "third/m3".into()),
         ];
         let stopped = Cell::new(false);
-        let out = a.apply(g, 9097, "s", PID, async || stopped.set(true)).await;
+        let out = a.apply(g, 9097, "s", PID, async || { stopped.set(true); Ok(()) }).await;
         match out {
             ApplyOutcome::FailedClosed { error, uncut: 0 } => {
                 assert!(
@@ -787,7 +828,7 @@ mod tests {
         let mut g = generated("NEW", plan(vec![pl("new", "E1", 1, 7001)]));
         g.selects = vec![("grp".into(), "grp/m1".into())];
         let stopped = Cell::new(false);
-        let out = a.apply(g, 9097, "s", PID, async || stopped.set(true)).await;
+        let out = a.apply(g, 9097, "s", PID, async || { stopped.set(true); Ok(()) }).await;
         match out {
             ApplyOutcome::FailedCoreStopped { error } => assert!(error.contains("grp/m1") && error.contains("empty config also failed"), "{error}"),
             other => panic!("expected FailedCoreStopped, got {other:?}"),
@@ -806,7 +847,7 @@ mod tests {
         *api.connections_error.lock().unwrap() = Some(ApiError::Unreachable("offline".into()));
         let mut g = generated("NEW", plan(vec![pl("new", "E2", 2, 7002)]));
         g.selects = vec![("grp".into(), "grp/m1".into())];
-        let out = a.apply(g, 9097, "s", PID, async || {}).await;
+        let out = a.apply(g, 9097, "s", PID, async || Ok(())).await;
         assert!(matches!(out, ApplyOutcome::FailedClosed { uncut: 2, .. }), "{out:?}");
         assert!(a.effective_listeners().is_empty());
     }
@@ -821,7 +862,7 @@ mod tests {
         });
         api.close_fails.lock().unwrap().insert("c1".into());
         let out = a
-            .apply(generated("Y", plan(vec![])), 9097, "s", PID, async || {})
+            .apply(generated("Y", plan(vec![])), 9097, "s", PID, async || Ok(()))
             .await;
         assert_eq!(
             out,
@@ -834,7 +875,7 @@ mod tests {
         *api.connections_error.lock().unwrap() = Some(ApiError::Unreachable("x".into()));
         a.last_plan = Some(plan(vec![pl("a", "E1", 1, 7001)]));
         let out = a
-            .apply(generated("Z", plan(vec![])), 9097, "s", PID, async || {})
+            .apply(generated("Z", plan(vec![])), 9097, "s", PID, async || Ok(()))
             .await;
         assert_eq!(
             out,
@@ -870,7 +911,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || Ok(()),
             )
             .await;
         assert!(
@@ -897,7 +938,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || stopped.set(true),
+                async || { stopped.set(true); Ok(()) },
             )
             .await;
         assert!(
@@ -913,7 +954,7 @@ mod tests {
         a.last_plan = Some(plan(vec![pl("a", "E1", 1, 7001), pl("b", "E1", 1, 7002)]));
         *api.connections_error.lock().unwrap() = Some(unreachable());
         let out = a
-            .apply(generated("Y", plan(vec![])), 9097, "s", PID, async || {})
+            .apply(generated("Y", plan(vec![])), 9097, "s", PID, async || Ok(()))
             .await;
         assert_eq!(
             out,
@@ -935,7 +976,7 @@ mod tests {
         });
         api.close_gone.lock().unwrap().insert("c1".into());
         let out = a
-            .apply(generated("Y", plan(vec![])), 9097, "s", PID, async || {})
+            .apply(generated("Y", plan(vec![])), 9097, "s", PID, async || Ok(()))
             .await;
         assert_eq!(
             out,
@@ -959,7 +1000,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || Ok(()),
             )
             .await;
         assert!(
@@ -991,7 +1032,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || Ok(()),
             )
             .await;
         assert_eq!(
@@ -1022,7 +1063,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || Ok(()),
             )
             .await;
         assert!(matches!(out, ApplyOutcome::Reloaded { uncut: 0, .. }), "{out:?}");
@@ -1044,7 +1085,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || Ok(()),
             )
             .await;
         match &out {
@@ -1083,7 +1124,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || Ok(()),
             )
             .await;
         assert_eq!(
@@ -1102,7 +1143,7 @@ mod tests {
         let api = FakeApi::with_reload_results(vec![Ok(()), Err(rejected())]);
         let (mut a, _api, _d, _p) = setup(api, owning(&[7001, 7002]));
         assert!(a.effective_listeners().is_empty());
-        a.apply(generated("A", plan(vec![pl("a", "E1", 1, 7001)])), 9097, "s", PID, async || {})
+        a.apply(generated("A", plan(vec![pl("a", "E1", 1, 7001)])), 9097, "s", PID, async || Ok(()))
             .await;
         assert_eq!(a.effective_listeners(), vec![ListenerId("id-a".into())]);
         // Adding b is rejected: mihomo keeps holding only a.
@@ -1112,7 +1153,7 @@ mod tests {
                 9097,
                 "s",
                 PID,
-                async || {},
+                async || Ok(()),
             )
             .await;
         assert!(matches!(out, ApplyOutcome::FailedKeptPrevious { .. }), "{out:?}");

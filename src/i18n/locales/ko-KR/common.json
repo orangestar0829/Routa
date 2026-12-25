@@ -45,6 +45,7 @@
     "nodeMissing": "노드 없음, 다시 선택하세요"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "Saved, but the core has not confirmed shutdown. Configuration state is unknown; stop will be retried before applying.",
     "uncut": "일부 연결을 닫지 못했습니다. 코어 상태를 확인하세요",
     "portBusy": "리스너 \"{{name}}\" 포트가 이미 사용 중입니다. 다른 포트를 선택하세요",
     "keptPrevious": "저장되었으나 적용되지 않았습니다. 이전 설정을 계속 사용합니다",

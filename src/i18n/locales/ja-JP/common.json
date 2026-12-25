@@ -45,6 +45,7 @@
     "nodeMissing": "ノード無効、再選択してください"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "Saved, but the core has not confirmed shutdown. Configuration state is unknown; stop will be retried before applying.",
     "uncut": "一部の接続を切断できませんでした。コアの状態を確認してください",
     "portBusy": "リスナー「{{name}}」のポートが使用中です。別のポートを指定してください",
     "keptPrevious": "保存しましたが未適用です。引き続き前の設定を使用しています",

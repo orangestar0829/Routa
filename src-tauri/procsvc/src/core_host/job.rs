@@ -114,6 +114,22 @@ impl Child {
             result
         }
     }
+    /// A successful request is an acknowledgement about the original process
+    /// handle, not merely about sending TerminateJobObject.
+    pub fn stop_confirmed(&self) -> io::Result<()> {
+        // SAFETY: our original Job and process handles outlive both calls.
+        unsafe {
+            if WaitForSingleObject(self.process.as_raw_handle(), 0) == WAIT_OBJECT_0 { return Ok(()); }
+            let kill = ok(TerminateJobObject(self.job.as_raw_handle(), 1));
+            match WaitForSingleObject(self.process.as_raw_handle(), 3000) {
+                WAIT_OBJECT_0 => Ok(()),
+                windows_sys::Win32::Foundation::WAIT_TIMEOUT => Err(kill.err().unwrap_or_else(||
+                    io::Error::new(io::ErrorKind::TimedOut, "managed core did not exit"))),
+                _ => Err(io::Error::last_os_error()),
+            }
+        }
+    }
+
     pub fn exit_code(&self) -> Option<u32> {
         unsafe {
             if WaitForSingleObject(self.process.as_raw_handle(), 0) != WAIT_OBJECT_0 {
@@ -127,10 +143,7 @@ impl Child {
 }
     impl Drop for Child {
         fn drop(&mut self) {
-            unsafe {
-                TerminateJobObject(self.job.as_raw_handle(), 1);
-                WaitForSingleObject(self.process.as_raw_handle(), 3000);
-            }
+            let _ = self.stop_confirmed();
         }
     }
 }
@@ -358,6 +371,33 @@ mod imp {
             ))
         }
 
+        /// Wait on the actual owned child, not on an inferred socket or PID alone.
+        pub fn stop_confirmed(&self) -> io::Result<()> {
+            let mut guard = self.child.lock().unwrap_or_else(|e| e.into_inner());
+            if guard.try_wait()?.is_some() {
+                remove_pid_file_if_owned(&self.pid_file, self.pid);
+                return Ok(());
+            }
+            let target = self.pid as libc::pid_t;
+            for signal in [libc::SIGTERM, libc::SIGKILL] {
+                // The original child handle is held until wait confirms its exit.
+                unsafe {
+                    libc::kill(-target, signal);
+                    libc::kill(target, signal);
+                }
+                let deadline = Instant::now() + Duration::from_millis(1500);
+                loop {
+                    if guard.try_wait()?.is_some() {
+                        remove_pid_file_if_owned(&self.pid_file, self.pid);
+                        return Ok(());
+                    }
+                    if Instant::now() >= deadline { break; }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+            }
+            Err(io::Error::new(io::ErrorKind::TimedOut, "managed core did not exit"))
+        }
+
         pub fn exit_code(&self) -> Option<u32> {
             let mut guard = self.child.lock().unwrap_or_else(|e| e.into_inner());
             match guard.try_wait() {
@@ -369,29 +409,13 @@ mod imp {
 
     impl Drop for Child {
         fn drop(&mut self) {
-            if let Some(mut wd) = self.watchdog.take() {
-                wd.disarm_and_reap();
-            }
-            let target = self.pid as libc::pid_t;
-            unsafe {
-                libc::kill(-target, libc::SIGTERM);
-                libc::kill(target, libc::SIGTERM);
-            }
-            let deadline = Instant::now() + Duration::from_millis(1500);
-            let mut guard = self.child.lock().unwrap_or_else(|e| e.into_inner());
-            while Instant::now() < deadline {
-                if matches!(guard.try_wait(), Ok(Some(_))) {
-                    remove_pid_file_if_owned(&self.pid_file, self.pid);
-                    return;
+            // A confirmed child was already reaped; do not signal a stale PID again.
+            let stopped = self.stop_confirmed().is_ok();
+            if stopped {
+                if let Some(mut wd) = self.watchdog.take() {
+                    wd.disarm_and_reap();
                 }
-                std::thread::sleep(Duration::from_millis(50));
             }
-            unsafe {
-                libc::kill(-target, libc::SIGKILL);
-                libc::kill(target, libc::SIGKILL);
-            }
-            let _ = guard.wait();
-            remove_pid_file_if_owned(&self.pid_file, self.pid);
         }
     }
 

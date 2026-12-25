@@ -45,6 +45,7 @@
     "nodeMissing": "Nó ausente, selecione outro"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "Saved, but the core has not confirmed shutdown. Configuration state is unknown; stop will be retried before applying.",
     "uncut": "Não foi possível encerrar algumas conexões; verifique o status do núcleo",
     "portBusy": "A porta do listener \"{{name}}\" está em uso; escolha outra porta",
     "keptPrevious": "Salvo, mas não aplicado; usando a configuração anterior",

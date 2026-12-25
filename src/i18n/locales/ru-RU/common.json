@@ -45,6 +45,7 @@
     "nodeMissing": "Узел недоступен, выберите другой"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "Saved, but the core has not confirmed shutdown. Configuration state is unknown; stop will be retried before applying.",
     "uncut": "Некоторые подключения не удалось закрыть; проверьте состояние ядра",
     "portBusy": "Порт слушателя «{{name}}» занят; выберите другой порт",
     "keptPrevious": "Сохранено, но не применено; действует прежняя конфигурация",

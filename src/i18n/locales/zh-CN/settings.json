@@ -1,4 +1,24 @@
 {
+  "dnsDiversion": {
+    "title": "DNS 分流",
+    "configure": "配置 DNS 分流",
+    "savedPending": "已保存，未确认生效",
+    "off": "已关闭",
+    "pausedTun": "TUN 中暂停",
+    "exitUnavailable": "出口不可用，不会改走直连",
+    "activeExit": "代理 DNS 出口：{{name}}",
+    "selectExitError": "请选择支持的固定节点或代理链出口",
+    "unconfirmedSave": "配置已保存，但内核未确认应用；请检查内核状态后重试。",
+    "enable": "启用 DNS 分流",
+    "intro": "普通代理端口共用这份 DNS 策略；不修改系统 DNS，也不自动开启 TUN。保存有效策略会重启内核，现有连接将重连。",
+    "proxyExit": "代理 DNS 出口",
+    "exitPlaceholder": "选择固定节点或代理链出口",
+    "proxyDoh": "代理 DoH（HTTPS、IP 地址和路径）",
+    "directDns": "直连 DNS",
+    "bootstrapDns": "代理节点域名解析 DNS",
+    "suffixes": "直连域名后缀（每行一个）",
+    "domesticDomains": "中国域名使用直连 DNS（需 geosite 数据）"
+  },
   "language": {
     "label": "界面语言",
     "auto": "跟随系统",

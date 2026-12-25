@@ -45,6 +45,7 @@
     "nodeMissing": "Düğüm eksik, yeniden seçin"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "Saved, but the core has not confirmed shutdown. Configuration state is unknown; stop will be retried before applying.",
     "uncut": "Bazı bağlantılar kapatılamadı; çekirdek durumunu kontrol edin",
     "portBusy": "\"{{name}}\" dinleyicisinin portu kullanımda; başka bir port seçin",
     "keptPrevious": "Kaydedildi ancak uygulanmadı; önceki yapılandırma kullanılmaya devam ediyor",

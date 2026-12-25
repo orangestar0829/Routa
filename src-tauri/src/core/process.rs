@@ -30,7 +30,17 @@ pub trait CoreHandleLike {
     /// `Some(code)` once the process has exited (`code` is `None` if killed by
     /// a signal), `None` while it still runs.
     async fn try_wait(&mut self) -> Option<Option<i32>>;
+    /// Independent process-lifetime evidence. A failed controller/pipe query
+    /// or missing listener is not proof that the old process has exited.
+    fn known_exited(&mut self) -> bool { false }
     fn pid(&self) -> u32;
+}
+
+pub(crate) async fn stop_confirmed(handle: &mut (dyn CoreHandleLike + Send)) -> io::Result<()> {
+    match handle.stop().await {
+        Err(_) if handle.known_exited() => Ok(()),
+        other => other,
+    }
 }
 
 /// Why `CoreLauncher::check_config` did not pass a config.
@@ -603,9 +613,7 @@ impl CoreProcess {
         {
             if self.child.try_wait().ok().flatten().is_none() {
                 unix_lifecycle::send_sigterm(self.pid);
-                if tokio::time::timeout(Duration::from_secs(3), self.child.wait())
-                    .await
-                    .is_ok()
+                if matches!(tokio::time::timeout(Duration::from_secs(3), self.child.wait()).await, Ok(Ok(_)))
                 {
                     if let Some(mut wd) = self.watchdog.take() {
                         wd.disarm_and_reap();
@@ -625,10 +633,10 @@ impl CoreProcess {
                         "mihomo did not exit within 5s of stop",
                     )),
                 };
-                if let Some(mut wd) = self.watchdog.take() {
-                    wd.disarm_and_reap();
+                if res.is_ok() {
+                    if let Some(mut wd) = self.watchdog.take() { wd.disarm_and_reap(); }
+                    unix_lifecycle::remove_pid_file_if_owned(&self.pid_file, self.pid);
                 }
-                unix_lifecycle::remove_pid_file_if_owned(&self.pid_file, self.pid);
                 return res;
             }
             if let Some(mut wd) = self.watchdog.take() {
@@ -659,8 +667,8 @@ impl CoreProcess {
         match self.child.try_wait() {
             Ok(Some(status)) => Some(status.code()),
             Ok(None) => None,
-            // Cannot query: treat as gone (fail closed).
-            Err(_) => Some(None),
+            // A query failure is not positive evidence that the old process exited.
+            Err(_) => None,
         }
     }
 
@@ -676,6 +684,9 @@ impl CoreHandleLike for CoreProcess {
     }
     async fn try_wait(&mut self) -> Option<Option<i32>> {
         CoreProcess::try_wait(self)
+    }
+    fn known_exited(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(Some(_)))
     }
     fn pid(&self) -> u32 {
         self.pid

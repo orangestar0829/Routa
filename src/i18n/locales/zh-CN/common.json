@@ -45,6 +45,7 @@
     "nodeMissing": "节点已失效，请重选"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "已保存，但内核停止未确认，当前配置状态不明；将重试停止后再应用",
     "uncut": "部分连接未能关闭，请检查内核运行状态",
     "portBusy": "监听器「{{name}}」端口被占用，请更换端口",
     "keptPrevious": "已保存，但未生效，目前仍使用原配置",

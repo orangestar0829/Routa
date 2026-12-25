@@ -24,6 +24,15 @@
     "AppRuleEditInAppsPage": "Кушымта кагыйдәләрен Кушымталар битендә үзгәртегез"
   },
   "proxyProblem": {
+    "DnsExitMissing": "Select a fixed proxy node or chain exit for DNS",
+    "DnsInvalidProxyDoh": "Proxy DoH requires HTTPS, a literal IP, and a path (no hostnames, query, or fragment)",
+    "DnsInvalidDirect": "Direct DNS requires a literal IP, IP:port, or HTTPS DoH with a literal IP",
+    "DnsInvalidBootstrap": "Bootstrap DNS requires a literal IP, IP:port, or HTTPS DoH with a literal IP",
+    "DnsTooManySuffixes": "At most 256 direct domain suffixes are allowed",
+    "DnsInvalidSuffix": "Enter domain suffixes (Punycode for IDN), without wildcards, IPs or rule syntax",
+    "DnsDuplicateSuffix": "Duplicate direct domain suffix",
+    "DnsExitIneligible": "Select a supported single-node or proxy-chain exit",
+    "DnsValidationUnavailable": "Unable to validate DNS settings; check the core and try again",
     "InvalidRuleTarget": "Кагыйдә өчен дөрес төен яки төркем сайлагыз",
     "InvalidUnmatchedTarget": "Килешенгән гамәл Proxy, Direct яки Reject булырга тиеш",
     "InvalidRoutingValue": "Кагыйдә кыйммәте дөрес түгел: {{value}}",

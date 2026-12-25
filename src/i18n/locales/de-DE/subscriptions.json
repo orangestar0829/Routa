@@ -1,4 +1,5 @@
 {
+  "applyStopUnconfirmed": "Core stop unconfirmed; current configuration unknown: {{error}}",
   "invalidUrl": "Ungültige URL",
   "noRecord": "Kein Eintrag",
   "applyPartial": "Konfiguration nur teilweise angewendet; Listener-Ports und aktive Verbindungen prüfen",

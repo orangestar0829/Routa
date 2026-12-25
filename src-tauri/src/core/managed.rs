@@ -84,6 +84,7 @@ impl ManagedCore {
         match self.request(op).await? {
             Response::CoreState(s) => Ok(s),
             Response::CoreHttpRejected { status } => Err(http_rejected(status)),
+            Response::CoreStopUnconfirmed { message } => Err(unavailable(message)),
             Response::Error(e) => Err(operation_error(e)),
             _ => Err(unavailable("service returned invalid core state")),
         }
@@ -92,6 +93,7 @@ impl ManagedCore {
         match self.request(op).await? {
             Response::CoreData(v) => serde_json::from_value(v).map_err(unavailable),
             Response::CoreHttpRejected { status } => Err(http_rejected(status)),
+            Response::CoreStopUnconfirmed { message } => Err(unavailable(message)),
             Response::Error(e) => Err(operation_error(e)),
             _ => Err(unavailable("service returned invalid core operation result")),
         }
@@ -106,20 +108,53 @@ impl ManagedCore {
         Ok((batch.cursor, batch.lines))
     }
 }
+#[cfg(windows)]
+fn managed_process_exited(pid: u32) -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_INVALID_PARAMETER};
+    use windows_sys::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    if pid == 0 { return false; }
+    // SAFETY: no remote memory access; close the query-only handle on every path.
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() {
+            // Access denied and any other unknown result must retain the old handle.
+            return GetLastError() == ERROR_INVALID_PARAMETER;
+        }
+        let mut code = 0;
+        let exited = GetExitCodeProcess(h, &mut code) != 0 && code != 259; // STILL_ACTIVE
+        CloseHandle(h);
+        exited
+    }
+}
+#[cfg(unix)]
+fn managed_process_exited(pid: u32) -> bool {
+    if pid <= 1 || pid > i32::MAX as u32 { return false; }
+    unsafe { libc::kill(pid as libc::pid_t, 0) != 0 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH) }
+}
+#[cfg(not(any(unix, windows)))]
+fn managed_process_exited(_:u32) -> bool { false }
+
 #[async_trait]
 impl CoreHandleLike for ManagedCore {
     async fn stop(&mut self) -> io::Result<()> {
-        self.state(Op::Stop)
-            .await
-            .map(drop)
-            .map_err(io::Error::other)
+        let state = self.state(Op::Stop).await.map_err(io::Error::other)?;
+        if state.pid == Some(self.pid) {
+            Err(io::Error::other("service has not confirmed the old core exited"))
+        } else {
+            Ok(())
+        }
     }
     async fn try_wait(&mut self) -> Option<Option<i32>> {
         match self.state(Op::State).await {
             Ok(s) if s.pid == Some(self.pid) => None,
             Ok(s) => Some(s.last_exit.map(|v| v as i32)),
-            Err(_) => Some(None),
+            // The service may have lost its pipe before the job reclaims
+            // mihomo. Do not start a second core just because IPC failed.
+            Err(_) => self.known_exited().then_some(None),
         }
+    }
+    fn known_exited(&mut self) -> bool {
+        managed_process_exited(self.pid)
     }
     fn pid(&self) -> u32 {
         self.pid
@@ -149,6 +184,7 @@ impl MihomoApi for ManagedCore {
                     Err(unavailable(message))
                 }
             }
+            Response::CoreStopUnconfirmed { message } => Err(unavailable(message)),
             Response::Error(message) => {
                 // The service stops the instance on an ambiguous reload. A live,
                 // unchanged PID confirms rejection before committing the config.
@@ -186,6 +222,7 @@ impl MihomoApi for ManagedCore {
         };
         let ticket = match self.request(begin).await? {
             Response::CoreData(value) => serde_json::from_value(value).map_err(unavailable)?,
+            Response::CoreStopUnconfirmed { message } => return Err(unavailable(message)),
             Response::CoreHttpRejected { status } => return Err(http_rejected(status)),
             Response::Error(message) => return Err(operation_error(message)),
             _ => return Err(unavailable("invalid delay test response")),

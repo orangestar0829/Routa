@@ -1,4 +1,5 @@
 {
+  "applyStopUnconfirmed": "Core stop unconfirmed; current configuration unknown: {{error}}",
   "invalidUrl": "رابط غير صالح",
   "noRecord": "لا يوجد سجل",
   "applyPartial": "لم يُطبَّق التكوين إلا جزئيًا؛ تحقق من منافذ المستمع والاتصالات النشطة",

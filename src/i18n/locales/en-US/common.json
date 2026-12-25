@@ -45,6 +45,7 @@
     "nodeMissing": "Node missing, re-select"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "Saved, but the core has not confirmed shutdown. Configuration state is unknown; stop will be retried before applying.",
     "uncut": "Some connections could not be closed; check core status",
     "portBusy": "Listener \"{{name}}\" port is in use; choose another port",
     "keptPrevious": "Saved, but not applied; still using previous config",

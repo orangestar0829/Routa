@@ -1,4 +1,5 @@
 {
+  "applyStopUnconfirmed": "Core stop unconfirmed; current configuration unknown: {{error}}",
   "invalidUrl": "無効な URL",
   "noRecord": "記録なし",
   "applyPartial": "設定の一部のみ適用されました。待受ポートと既存の接続を確認してください",

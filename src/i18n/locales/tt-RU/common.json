@@ -45,6 +45,7 @@
     "nodeMissing": "Төен эшләми, яңадан сайлагыз"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "Saved, but the core has not confirmed shutdown. Configuration state is unknown; stop will be retried before applying.",
     "uncut": "Кайбер тоташуларны ябып булмады; төш халәтен тикшерегез",
     "portBusy": "«{{name}}» тыңлаучысының порты мәшгуль; башка порт сайлагыз",
     "keptPrevious": "Сакланды, ләкин кулланылмады; элеккеге көйләү эшли",

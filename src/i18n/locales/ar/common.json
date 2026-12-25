@@ -45,6 +45,7 @@
     "nodeMissing": "العقدة مفقودة، أعد الاختيار"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "Saved, but the core has not confirmed shutdown. Configuration state is unknown; stop will be retried before applying.",
     "uncut": "تعذّر إغلاق بعض الاتصالات؛ تحقق من حالة النواة",
     "portBusy": "منفذ المستمع \"{{name}}\" قيد الاستخدام؛ اختر منفذًا آخر",
     "keptPrevious": "تم الحفظ دون تطبيق؛ لا يزال التكوين السابق قيد الاستخدام",

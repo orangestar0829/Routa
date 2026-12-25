@@ -1,4 +1,5 @@
 {
+  "applyStopUnconfirmed": "Core stop unconfirmed; current configuration unknown: {{error}}",
   "invalidUrl": "URL tidak valid",
   "noRecord": "Belum ada catatan",
   "applyPartial": "Konfigurasi hanya diterapkan sebagian; periksa port listener dan koneksi aktif",

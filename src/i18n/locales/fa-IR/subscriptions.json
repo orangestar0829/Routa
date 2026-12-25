@@ -1,4 +1,5 @@
 {
+  "applyStopUnconfirmed": "Core stop unconfirmed; current configuration unknown: {{error}}",
   "invalidUrl": "نشانی نامعتبر است",
   "noRecord": "سابقه‌ای وجود ندارد",
   "applyPartial": "پیکربندی فقط به‌صورت جزئی اعمال شد؛ پورت‌های شنونده و اتصال‌های فعال را بررسی کنید",

@@ -45,6 +45,7 @@
     "nodeMissing": "Knoten fehlt, neu wählen"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "Saved, but the core has not confirmed shutdown. Configuration state is unknown; stop will be retried before applying.",
     "uncut": "Einige Verbindungen konnten nicht geschlossen werden; Kernstatus prüfen",
     "portBusy": "Port von Listener „{{name}}“ ist belegt; anderen Port wählen",
     "keptPrevious": "Gespeichert, aber nicht angewendet; vorherige Konfiguration bleibt aktiv",

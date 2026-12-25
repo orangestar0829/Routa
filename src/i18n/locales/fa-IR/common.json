@@ -45,6 +45,7 @@
     "nodeMissing": "گره یافت نشد، دوباره انتخاب کنید"
   },
   "applyOutcome": {
+    "stopUnconfirmed": "Saved, but the core has not confirmed shutdown. Configuration state is unknown; stop will be retried before applying.",
     "uncut": "برخی اتصال‌ها بسته نشدند؛ وضعیت هسته را بررسی کنید",
     "portBusy": "پورت شنونده «{{name}}» اشغال است؛ پورت دیگری انتخاب کنید",
     "keptPrevious": "ذخیره شد، اما اعمال نشد؛ همچنان از پیکربندی قبلی استفاده می‌شود",

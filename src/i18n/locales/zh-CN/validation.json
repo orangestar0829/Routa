@@ -24,6 +24,15 @@
     "AppRuleEditInAppsPage": "应用的规则请在应用页修改"
   },
   "proxyProblem": {
+    "DnsExitMissing": "请选择代理 DNS 使用的固定节点或代理链出口",
+    "DnsInvalidProxyDoh": "代理 DoH 必须使用 HTTPS、IP 地址和路径，不支持域名、参数或片段",
+    "DnsInvalidDirect": "直连 DNS 必须使用 IP 地址、IP:端口或 IP 地址的 HTTPS DoH",
+    "DnsInvalidBootstrap": "节点解析 DNS 必须使用 IP 地址、IP:端口或 IP 地址的 HTTPS DoH",
+    "DnsTooManySuffixes": "直连域名后缀最多 256 个",
+    "DnsInvalidSuffix": "直连后缀请填写域名（国际化域名使用 Punycode），不要填写通配符、IP 或规则",
+    "DnsDuplicateSuffix": "直连域名后缀重复",
+    "DnsExitIneligible": "请选择支持的固定节点或代理链出口",
+    "DnsValidationUnavailable": "暂时无法校验 DNS 分流，请检查内核后重试",
     "InvalidRuleTarget": "请选择规则使用的有效节点或节点组",
     "InvalidUnmatchedTarget": "未匹配去向只可选用端口默认、直连或阻断",
     "InvalidRoutingValue": "无效规则值：{{value}}",

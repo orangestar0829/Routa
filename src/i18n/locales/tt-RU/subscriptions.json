@@ -1,4 +1,5 @@
 {
+  "applyStopUnconfirmed": "Core stop unconfirmed; current configuration unknown: {{error}}",
   "invalidUrl": "Яраксыз URL",
   "noRecord": "Язма юк",
   "applyPartial": "Көйләү өлешчә генә кулланылды; тыңлау портларын һәм актив тоташуларны тикшерегез",
